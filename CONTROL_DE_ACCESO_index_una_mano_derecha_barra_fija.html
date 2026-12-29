@@ -1,0 +1,1706 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101418">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+<title>CONTROL DE ACCESO — Entradas y salidas</title>
+<style>
+:root{--bg:#171b20;--panel:#252c33;--panel2:#303941;--yellow:#f2c400;--orange:#f28c28;--text:#f4f5f6;--muted:#b9c0c7;--green:#39b86a;--red:#d95b55}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px Arial,sans-serif}
+header{padding:16px;background:#101418;border-bottom:3px solid var(--yellow);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.brand{font-weight:800;letter-spacing:.5px}.status{font-size:13px;color:#a9e7bc}
+main{max-width:850px;margin:auto;padding:16px}.nav{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:10px 0 18px}.main-nav{grid-template-columns:1fr;margin:8px 0 18px}.operation-nav{grid-template-columns:repeat(2,1fr);margin-top:0}
+.menu-wrap{position:relative;max-width:850px;margin:0 auto;padding:12px 16px 0}.menu-toggle{background:var(--panel2);color:white;border:1px solid #46515b;border-radius:9px;padding:11px 15px;font-size:15px;font-weight:700;min-height:44px}.main-nav{background:#20272e;border:1px solid #46515b;border-radius:12px;padding:10px;box-shadow:0 10px 24px #0008}.main-nav button{width:100%;text-align:left;min-height:50px}.menu-current{color:var(--muted);font-size:13px;margin-left:10px}
+button,.nav button{border:0;border-radius:10px;padding:14px 12px;font-size:16px;font-weight:700;cursor:pointer}
+.nav button{background:var(--panel2);color:white;min-height:64px}.nav button.active,.primary{background:var(--yellow);color:#171b20}
+.secondary{background:#424c55;color:white}.danger{background:#843b38;color:white}
+.panel{background:var(--panel);border:1px solid #3c454e;border-radius:12px;padding:16px;margin-bottom:14px}
+h1{font-size:23px;margin:4px 0 14px}h2{font-size:18px;margin:0 0 12px}
+label{display:block;font-size:14px;font-weight:700;margin:12px 0 6px;color:#e5e8eb}
+input,textarea,select{width:100%;padding:12px;border-radius:8px;border:1px solid #66717b;background:#11171c;color:white;font-size:16px}
+textarea{min-height:70px;resize:vertical}.fieldrow{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:end}
+.mic{background:#424c55;color:white;padding:12px;min-width:64px;min-height:60px;font-size:22px;touch-action:none}
+small,.muted{color:var(--muted)}.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:16px}
+.actions button{flex:1}.hidden{display:none!important}
+.notice{padding:12px;border-radius:8px;background:#343d45;margin:10px 0}.ok{border-left:4px solid var(--green)}.warn{border-left:4px solid var(--yellow)}
+.cards{display:grid;gap:9px}.vehicle{padding:12px;background:#171d22;border:1px solid #46515b;border-radius:9px}
+.vehicle strong{color:var(--yellow)}.pill{display:inline-block;border-radius:20px;padding:4px 8px;background:#3a444d;font-size:12px;margin:3px}
+.gridcones{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:10px}
+.cone{padding:9px 2px;font-size:13px;font-weight:700;border-radius:7px;background:#64717c;color:white;text-align:center;transition:filter .15s,opacity .15s}
+.cone.yellow{background:#ffdc32;color:#171b20}
+.cone.orange{background:#ff922e;color:#171b20}
+.cone.occupied{filter:saturate(.45) brightness(.58);outline:2px solid var(--green);outline-offset:-2px}
+.cone.off{background:#555;opacity:.55}
+hr{border:0;border-top:1px solid #46515b;margin:15px 0}
+@media(min-width:650px){.gridcones{grid-template-columns:repeat(10,1fr)}.operation-nav{grid-template-columns:repeat(4,1fr)}}
+
+/* Ajuste visual compacto para captura de ENTRADA; no modifica la lógica */
+@media(max-width:649px){
+  main{padding:10px}
+  .nav.operation-nav{gap:7px;margin:6px 0 10px}
+  .nav button{min-height:52px;padding:10px 8px;font-size:14px}
+  #entrada .panel{padding:11px;border-radius:10px;margin-bottom:10px}
+  #entrada h1{font-size:20px;margin:2px 0 9px}
+  #entrada label{font-size:13px;margin:8px 0 4px}
+  #entrada input,#entrada select{min-height:43px;padding:9px 10px;font-size:15px;border-radius:7px}
+  #entrada .fieldrow{gap:6px;align-items:end}
+  #entrada .mic{min-width:48px;min-height:46px;width:48px;padding:7px 4px;font-size:19px;border-radius:8px}
+  #entrada .muted[style*="font-size:12px"]{line-height:1.3;margin-top:4px!important}
+  #entrada .notice{padding:8px 9px;margin:7px 0;font-size:13px;line-height:1.3}
+  #entrada .actions{margin-top:10px;gap:7px}
+  #entrada .actions button{min-height:46px;padding:10px;font-size:14px}
+}
+
+/* Ergonomía móvil: captura para mano derecha sin cubrir campos */
+.sr-only{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
+@media(max-width:649px){
+  /* Reserva espacio para que la barra fija nunca cubra los últimos campos */
+  #entrada{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+  #entrada .fieldrow{grid-template-columns:minmax(0,2fr) minmax(0,1fr)!important;gap:7px!important;align-items:center!important;margin:7px 0}
+  #entrada .fieldrow>div{min-width:0}
+  #entrada .fieldrow input,#entrada .fieldrow select{width:100%;min-width:0;min-height:48px;padding:9px 10px;font-size:15px}
+  #entrada .fieldrow .mic{width:100%!important;min-width:0!important;max-width:none!important;height:52px!important;min-height:52px!important;max-height:52px!important;align-self:center;padding:4px 2px;font-size:20px;border-radius:9px;touch-action:none}
+  #entrada .fieldrow .mic:active{filter:brightness(1.15)}
+  #entrada #numeroDomicilio{margin-top:0}
+  #entrada .actions{position:fixed;left:0;right:0;bottom:0;z-index:1000;display:flex;justify-content:flex-end;align-items:center;margin:0;padding:10px max(14px,calc((100vw - 850px)/2 + 16px)) calc(10px + env(safe-area-inset-bottom));background:linear-gradient(180deg,rgba(23,27,32,.88),#171b20 24%);border-top:1px solid #46515b;box-shadow:0 -5px 18px #0005;}
+  #entrada #saveEntry{position:relative;right:auto;bottom:auto;z-index:auto;width:min(100%,270px);min-height:56px;padding:12px 14px;border:2px solid #fff3;border-radius:12px;font-size:14px;box-shadow:0 3px 12px #0008;touch-action:manipulation}
+  #entrada #saveEntry:active{filter:brightness(.92);transform:scale(.98)}
+  #entrada .notice{overflow-wrap:anywhere}
+}
+</style></head>
+<body>
+<header><div class="brand">⬟ CONTROL DE ACCESO</div><div class="status" id="sync">● DEMOSTRACIÓN LOCAL</div></header>
+
+<section id="authGate" style="max-width:850px;margin:18px auto;padding:16px">
+  <div class="panel">
+    <h1>Acceso a CONTROL DE ACCESO</h1>
+    <p class="muted">Inicia sesión con tu cuenta autorizada. Los datos locales se conservan en este teléfono.</p>
+    <div id="loginFields">
+      <label for="authEmail">Correo electrónico</label>
+      <input id="authEmail" type="email" autocomplete="username" placeholder="correo@ejemplo.com">
+      <label for="authPassword">Contraseña</label>
+      <input id="authPassword" type="password" autocomplete="current-password" placeholder="Contraseña">
+      <label style="display:flex;gap:8px;align-items:flex-start;font-weight:400">
+        <input id="claimPrimaryDevice" type="checkbox" style="width:auto;margin-top:2px">
+        Este es el teléfono principal del administrador que ya fue autorizado previamente.
+      </label>
+      <div class="notice warn">Marca esa opción únicamente en el teléfono principal que ya tiene el registro autorizado en Supabase. Los demás teléfonos deben registrarse como dispositivos nuevos y esperar aprobación.</div>
+      <div class="actions"><button class="primary" id="loginButton">INICIAR SESIÓN</button></div>
+    </div>
+    <div id="passwordRecoveryPanel" class="hidden">
+      <h2>Restablecer contraseña</h2>
+      <p class="muted">El enlace de recuperación fue reconocido. Escribe y confirma tu nueva contraseña.</p>
+      <label for="newPassword">Nueva contraseña</label>
+      <input id="newPassword" type="password" autocomplete="new-password" placeholder="Nueva contraseña">
+      <label for="confirmNewPassword">Confirmar nueva contraseña</label>
+      <input id="confirmNewPassword" type="password" autocomplete="new-password" placeholder="Repite la nueva contraseña">
+      <div class="actions"><button class="primary" id="saveNewPasswordButton">GUARDAR NUEVA CONTRASEÑA</button></div>
+    </div>
+    <div id="authMessage" class="notice hidden" aria-live="polite"></div>
+  </div>
+</section>
+<main id="appShell" class="hidden">
+<div class="menu-wrap">
+<button type="button" class="menu-toggle" id="menuToggle" aria-expanded="false" aria-controls="mainMenu">☰ MENÚ <span class="menu-current" id="currentScreenLabel">Operación</span></button>
+<nav class="nav main-nav hidden" id="mainMenu" aria-label="Navegación principal">
+<button class="active" type="button" data-tab="operacion">OPERACIÓN</button><button type="button" data-tab="reportes">REPORTES</button><button type="button" data-tab="administracion">ADMINISTRACIÓN</button>
+</nav></div>
+<section id="operacion" class="screen view">
+<div class="nav operation-nav"><button class="active" data-opview="entrada">ENTRADA</button><button data-opview="salida">SALIDA</button><button data-opview="ocupacion">OCUPACIÓN</button><button data-opview="consultaOperativa">HISTORIAL</button></div>
+<section id="entrada" class="opview">
+<div class="panel"><h1>Registrar entrada</h1>
+<label>Tipo de vehículo</label><select id="tipo"><option value="Automóvil">Automóvil</option><option value="Motocicleta">Motocicleta</option></select>
+<div id="fields">
+<div class="fieldrow"><div><label class="sr-only" for="direccion">1. Dirección *</label><input id="direccion" aria-label="1. Dirección obligatoria" placeholder="1. Dirección *"></div><button class="mic" data-mic="direccion" aria-label="Mantener pulsado para dictar">🎙</button></div>
+<div class="muted" style="font-size:12px;margin-top:6px">Puedes decir la calle seguida del número, por ejemplo: «Parque Iztaccíhuatl veinte» (pronuncia: «Parque Is-ta-sí-huatl veinte») o «Ixta veinte». Mantén pulsado el micrófono hasta terminar de hablar.</div>
+<div id="addressSpeechResult" class="notice muted hidden" aria-live="polite"></div>
+<label for="direccionCatalogo">Seleccionar calle o cerrada (opcional)</label>
+<select id="direccionCatalogo">
+<option value="">Elegir del catálogo…</option>
+<option value="1ra. Cerrada de Volcanes">1ra. Cerrada de Volcanes</option>
+<option value="1er. Retorno de Popocatépetl">1er. Retorno de Popocatépetl</option>
+<option value="Azahares">Azahares</option>
+<option value="Nardos">Nardos</option>
+<option value="Callejón Lirios">Callejón Lirios</option>
+<option value="Parque Popocatépetl">Parque Popocatépetl</option>
+<option value="Parque Iztaccíhuatl">Parque Iztaccíhuatl</option>
+<option value="Callejón Azaleas">Callejón Azaleas</option>
+<option value="2da. Cerrada de Volcanes">2da. Cerrada de Volcanes</option>
+</select>
+<label class="sr-only" for="numeroDomicilio">Número de domicilio</label>
+<input id="numeroDomicilio" inputmode="numeric" placeholder="Número de domicilio">
+<div class="fieldrow"><div><label class="sr-only" for="motivo">2. Motivo *</label><input id="motivo" aria-label="2. Motivo obligatorio" placeholder="2. Motivo *"></div><button class="mic" data-mic="motivo">🎙</button></div>
+<div class="fieldrow"><div><label class="sr-only" for="nombre">3. Nombre completo o razón social *</label><input id="nombre" aria-label="3. Nombre completo o razón social obligatorio" placeholder="3. Nombre / razón social *"></div><button class="mic" data-mic="nombre">🎙</button></div>
+<div class="fieldrow"><div><label class="sr-only" for="identificacion">4. Identificación *</label><input id="identificacion" aria-label="4. Identificación obligatoria" placeholder="4. Identificación *"></div><button class="mic" data-mic="identificacion">🎙</button></div>
+<div class="fieldrow"><div><label class="sr-only" for="cono">5. Cono / identificador</label><select id="cono" aria-label="5. Cono / identificador"><option value="">5. Cono / identificador</option></select></div><button class="mic" data-mic="cono" aria-label="Mantener pulsado para dictar cono">🎙</button></div>
+<div id="coneHelp" class="muted" style="font-size:12px;margin-top:6px">Automóviles: di el número y color. Motocicletas: di «letra A», «letra B», «letra C», «letra D» o «letra E».</div>
+<div id="coneSpeechResult" class="notice muted hidden" aria-live="polite"></div>
+<div class="fieldrow"><div><label class="sr-only" for="placa">6. Placa</label><input id="placa" aria-label="6. Placa opcional" placeholder="6. Placa (opcional)"></div><button class="mic" data-mic="placa">🎙</button></div>
+<div class="fieldrow"><div><label class="sr-only" for="modelo">7. Modelo *</label><input id="modelo" aria-label="7. Modelo obligatorio" placeholder="7. Modelo *"></div><button class="mic" data-mic="modelo">🎙</button></div>
+<div class="fieldrow"><div><label class="sr-only" for="comentarios">8. Comentarios</label><input id="comentarios" aria-label="8. Comentarios" value="Sin comentarios"></div><button class="mic" data-mic="comentarios">🎙</button></div>
+</div>
+<div class="notice warn" id="httpsNote">El dictado por voz requiere abrir esta página mediante HTTPS y conceder permiso al micrófono. Si abres el archivo directamente desde Descargas, el micrófono no estará disponible.</div>
+<div class="notice muted">Los campos marcados con * son obligatorios. Si no presenta identificación, escribe «Sin identificación». La placa es opcional.</div>
+<div class="actions"><button class="primary" id="saveEntry">GUARDAR ENTRADA</button></div>
+</div>
+</section><section id="salida" class="opview hidden"><div class="panel"><h1>Registrar salida</h1>
+<label>Buscar por</label><select id="searchType"><option value="cono">Cono (número y color)</option><option value="placa">Placa</option><option value="letra">Letra de motocicleta</option><option value="visitante">Nombre o datos del visitante</option></select>
+<div class="fieldrow"><div><label>Dato de búsqueda</label><input id="searchValue" placeholder="Escribe número, placa, letra o nombre"></div><button class="mic" data-mic="searchValue">🎙</button></div>
+<div class="actions"><button class="primary" id="searchExit">BUSCAR VEHÍCULO</button></div><div id="exitResults" class="cards"></div>
+<div id="exitConfirm" class="hidden"><div class="notice warn" id="exitDetails"></div><label id="coneCheckLabel" class="hidden"><input type="checkbox" id="coneRecovered" style="width:auto"> Confirmo que recuperé físicamente el cono.</label><div class="actions"><button class="secondary" id="cancelExit">REGRESAR</button><button class="primary" id="confirmExit">CONFIRMAR SALIDA</button></div></div>
+</div></section><section id="ocupacion" class="opview hidden"><div class="panel"><h1>Ocupación de identificadores</h1><h2>Conos amarillos</h2><div id="yellowMap" class="gridcones"></div><h2 style="margin-top:16px">Conos anaranjados</h2><div id="orangeMap" class="gridcones"></div><hr><h2>Motocicletas</h2><div id="bikeMap" class="gridcones"></div><hr><h2>Vehículos pendientes de identificador</h2><div id="pending" class="cards"></div><hr><h2>Vehículos con salida registrada hoy</h2><div id="departed" class="cards"></div></div></section><section id="consultaOperativa" class="opview hidden"><div class="panel"><h1>Consulta de movimientos</h1><p class="muted">Consulta básica del historial. Los filtros avanzados y las descargas están en Reportes.</p><label for="operatorHistorySearch">Buscar por nombre, placas, dirección o identificación</label><input id="operatorHistorySearch" placeholder="Escribe el dato que deseas localizar"><div id="operatorHistoryCount" class="notice">Mostrando 0 movimientos</div><div id="operatorHistoryList" class="cards"></div></div></section>
+<div class="actions"><button class="secondary hidden" id="syncNow" type="button">REINTENTAR SINCRONIZACIÓN</button><button class="secondary" id="logoutButton">CERRAR SESIÓN</button></div>
+</section>
+<section id="reportes" class="screen view hidden"><div class="panel"><h1>Reportes</h1><p class="muted">Consulta avanzada, filtros y exportación de movimientos.</p></div><section id="historial"><div class="panel"><h1>Historial de movimientos</h1><p class="muted">Consulta y filtra los registros de entradas y salidas de vehículos.</p>
+<label for="historySearch">Buscar por nombre, placas, dirección o identificación</label><input id="historySearch" placeholder="Escribe el dato que deseas localizar">
+<div class="fieldrow"><div><label for="historyFrom">Desde</label><input id="historyFrom" type="date"></div><div><label for="historyTo">Hasta</label><input id="historyTo" type="date"></div></div>
+<div class="fieldrow"><div><label for="historyStatus">Estado del movimiento</label><select id="historyStatus"><option value="all">Todos los movimientos</option><option value="active">Vehículos dentro</option><option value="closed">Vehículos con salida</option></select></div><div><label for="historyType">Tipo de vehículo</label><select id="historyType"><option value="all">Todos</option><option value="Automóvil">Automóvil</option><option value="Motocicleta">Motocicleta</option></select></div></div>
+<div class="actions"><button class="secondary" id="clearHistoryFilters" type="button">LIMPIAR FILTROS</button></div>
+<div class="notice" id="historyCount" aria-live="polite">Mostrando 0 movimientos</div>
+<div class="notice" id="syncPanel" aria-live="polite" style="border-left:4px solid var(--yellow)">
+  <h2 style="margin-bottom:8px">Estado de sincronización</h2>
+  <div id="syncStateText" style="font-weight:700">Esperando conexión…</div>
+  <div id="syncPendingText" class="muted" style="margin-top:5px">Movimientos pendientes: —</div>
+  <div id="syncLastText" class="muted" style="margin-top:5px">Última sincronización correcta: todavía no disponible en este teléfono.</div>
+  <div id="syncErrorText" class="muted hidden" style="margin-top:5px;color:#ffb3ae"></div>
+</div>
+<div class="actions">
+<button class="secondary" id="exportExcel">DESCARGAR REPORTE EXCEL</button>
+
+
+</div>
+
+</div>
+<div id="syncReport" class="notice hidden" aria-live="polite"></div>
+<div id="historyList" class="cards" style="margin-top:12px"></div></div></section></section><section id="administracion" class="screen view hidden"><div class="panel"><h1>Administración</h1><p class="muted">Gestión de operadores, dispositivos y respaldos.</p><button class="secondary" id="exportBackup">DESCARGAR RESPALDO JSON</button></div><div id="adminDevices" class="notice hidden">
+  <h2>Administrar operadores</h2>
+  <p class="muted">Consulta nombre, correo y dispositivos. El administrador principal no aparece en esta lista.</p>
+  <button class="secondary" id="refreshOperators">ACTUALIZAR OPERADORES</button>
+  <div id="operatorList" class="cards" style="margin-top:10px"></div>
+  <hr>
+  <h2>Administrar dispositivos</h2>
+  <p class="muted">Solo el administrador principal puede aprobar dispositivos nuevos.</p>
+  <button class="secondary" id="refreshDevices">ACTUALIZAR DISPOSITIVOS</button>
+  <div id="deviceList" class="cards" style="margin-top:10px"></div>
+  <hr>
+  <h2>Restaurar respaldo</h2>
+  <p class="muted">Importa registros desde un archivo JSON de CONTROL DE ACCESO. Los registros existentes no se sobrescriben; los duplicados se omiten.</p>
+  <label for="restoreBackupFile">Seleccionar archivo de respaldo (.json)</label>
+  <input id="restoreBackupFile" type="file" accept=".json,application/json">
+  <button class="secondary" id="analyzeBackup" style="margin-top:10px">ANALIZAR RESPALDO</button>
+  <div id="restoreBackupReport" class="notice hidden" aria-live="polite" style="margin-top:10px"></div>
+  <button class="primary hidden" id="confirmRestoreBackup" style="margin-top:10px">CONFIRMAR IMPORTACIÓN</button>
+  <hr>
+  <h2>Limpieza de registros de prueba</h2>
+  <p class="muted">Herramienta de mantenimiento para vaciar todos los movimientos locales. Conserva cuentas, huella del dispositivo y configuración. Requiere cerrar sesión al terminar para evitar que la sincronización vuelva a descargar datos antes de limpiar Supabase.</p>
+  <button class="danger" id="clearAllLocalRecords">ELIMINAR TODOS LOS REGISTROS DE ESTE TELÉFONO</button>
+  <div id="localCleanupReport" class="notice hidden" aria-live="polite"></div></div></section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+(async()=>{
+const $=id=>document.getElementById(id);
+if(!window.isSecureContext){$('sync').textContent='● ARCHIVO LOCAL — MICRÓFONO NO DISPONIBLE';$('httpsNote').classList.remove('hidden')}
+const DB_NAME='control-acceso-db';
+const DB_VERSION=1;
+let db=null;
+let records=[];
+let selectedExit=null;
+
+function openAccessDB(){
+ return new Promise((resolve,reject)=>{
+  const request=indexedDB.open(DB_NAME,DB_VERSION);
+  request.onupgradeneeded=()=>{
+   const database=request.result;
+   if(!database.objectStoreNames.contains('records')){
+    database.createObjectStore('records',{keyPath:'id'});
+   }
+  };
+  request.onsuccess=()=>resolve(request.result);
+  request.onerror=()=>reject(request.error||new Error('No se pudo abrir IndexedDB.'));
+ });
+}
+
+function readAllRecords(database){
+ return new Promise((resolve,reject)=>{
+  const tx=database.transaction('records','readonly');
+  const request=tx.objectStore('records').getAll();
+  request.onsuccess=()=>resolve(request.result||[]);
+  request.onerror=()=>reject(request.error||new Error('No se pudieron leer los registros.'));
+  tx.onabort=()=>reject(tx.error||new Error('Lectura de IndexedDB cancelada.'));
+ });
+}
+
+function writeAllRecords(database,list){
+ return new Promise((resolve,reject)=>{
+  const tx=database.transaction('records','readwrite');
+  const store=tx.objectStore('records');
+  store.clear();
+  list.forEach(record=>store.put(record));
+  tx.oncomplete=()=>resolve();
+  tx.onerror=()=>reject(tx.error||new Error('No se pudieron guardar los registros.'));
+  tx.onabort=()=>reject(tx.error||new Error('Guardado en IndexedDB cancelado.'));
+ });
+}
+
+async function initializeStorage(){
+ const legacyRaw=localStorage.getItem('ca_demo_records');
+ let legacyRecords=[];
+ if(legacyRaw){
+  try{
+   const parsed=JSON.parse(legacyRaw);
+   if(Array.isArray(parsed))legacyRecords=parsed;
+  }catch(error){
+   console.error('No se pudo interpretar el almacenamiento anterior:',error);
+  }
+ }
+ db=await openAccessDB();
+ const indexedRecords=await readAllRecords(db);
+ if(indexedRecords.length>0){
+  records=indexedRecords;
+  $('sync').textContent='● INDEXEDDB ACTIVO';
+  return;
+ }
+ if(legacyRecords.length>0){
+  await writeAllRecords(db,legacyRecords);
+  records=legacyRecords;
+  $('sync').textContent='● REGISTROS MIGRADOS A INDEXEDDB';
+ }else{
+  records=[];
+  $('sync').textContent='● INDEXEDDB ACTIVO';
+ }
+}
+
+async function saveData(){
+ try{
+  await writeAllRecords(db,records);
+  try{localStorage.setItem('ca_demo_records',JSON.stringify(records));}catch(error){
+   console.warn('No se pudo actualizar la copia local auxiliar:',error);
+  }
+  if(!authUser) $('sync').textContent='● INDEXEDDB ACTIVO';
+  return true;
+ }catch(error){
+  console.error('Error guardando en IndexedDB:',error);
+  $('sync').textContent='● ERROR DE ALMACENAMIENTO';
+  alert('No se pudo guardar el cambio en la base de datos. No cierres la aplicación y vuelve a intentarlo.');
+  return false;
+ }
+}
+
+try{
+ await initializeStorage();
+}catch(error){
+ console.error('No se pudo inicializar IndexedDB:',error);
+ $('sync').textContent='● ERROR AL INICIAR ALMACENAMIENTO';
+ alert('No se pudo abrir la base de datos local. No registres entradas ni salidas. Conserva tu respaldo JSON y solicita asistencia.');
+ throw error;
+}
+
+const now=()=>new Date().toLocaleString('es-MX',{hour12:false});
+const id=()=>crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+'-'+Math.random().toString(36).slice(2)+'-'+Math.random().toString(36).slice(2);
+
+// Formatea nombres propios y conserva en minúscula partículas habituales.
+function formatPersonName(value){
+ const particles = new Set(['de','del','la','las','los','y','e','da','das','do','dos','van','von']);
+ return String(value||'').trim().toLocaleLowerCase('es-MX').replace(/\\s+/g,' ')
+  .split(' ')
+  .map((word,index)=>{
+   if(!word)return word;
+   return word.split(/(-|')/).map(part=>{
+    if(part==='-'||part==="'")return part;
+    if(!part)return part;
+    if(index>0 && particles.has(part))return part;
+    return part.charAt(0).toLocaleUpperCase('es-MX')+part.slice(1);
+   }).join('');
+  }).join(' ');
+}
+
+
+// Conversión de dictados habituales de números españoles del 1 al 30.
+function normalizeSpeech(text){
+ return String(text).toLocaleLowerCase('es-MX').normalize('NFD')
+  .replace(/[\u0300-\u036f]/g,'').replace(/[.,;:!?¿¡]/g,' ').trim();
+}
+const addressCatalog = [
+ {name:'1ra. Cerrada de Volcanes',aliases:['1ra de volcanes','primera cerrada de volcanes','primera de volcanes']},
+ {name:'1er. Retorno de Popocatépetl',aliases:['1er retorno de popocatepetl','primer retorno de popocatepetl','1er retorno de popocatepel','primer retorno de popocatepel']},
+ {name:'Azahares',aliases:['azahares','asares','azarees','azares']},
+ {name:'Nardos',aliases:['nardos']},
+ {name:'Callejón Lirios',aliases:['callejon lirios','callejon de los lirios','lirios']},
+ {name:'Parque Popocatépetl',aliases:['parque popocatepetl','popocatepetl','popocatepel','popo']},
+ {name:'Parque Iztaccíhuatl',aliases:['parque iztaccihuatl','parque iztacihuatl','parque iztacihual','parque iztlacihuatl','parque iztlacihual','parque ixtacihuatl','parque ixtacihual','parque istacihuatl','parque istacihual','parque iztacihuat','parque ixtacihuat','parque ixta cihuatl','parque ista cihuatl','parque ixta','parque ista','parque izta','por que estas igual','porque estas igual','parque estas igual','iztaccihuatl','iztacihuatl','iztacihual','iztlacihuatl','iztlacihual','icztlacihuatl','icztlacihual','icstacihuatl','icstacihual','ixtacihuatl','ixtacihual','istacihuatl','istacihual','iztacihuat','ixtacihuat','ixta cihuatl','ista cihuatl','ixta','ista','izta','icsta iztlacihuatl']},
+ {name:'Callejón Azaleas',aliases:['callejon azaleas','azaleas','asaleas','azalias','nasales','callejones alias','asalías','callejon asalías','callejona alias','callejon de azaleas','callejon de asaleas','callejon de azalias','callejon de asalías','callejon de las azaleas','callejon nasales','callejon de nasales','callejona azalias','callejóndas alias','callejon alias','callejon de azalia','callejon azalia','callejon nazalia','callejon de nazalia','callejon de las sales','callejon de las alias','callejon las alias','callejon de alias']},
+ {name:'2da. Cerrada de Volcanes',aliases:['2da cerrada de volcanes','segunda cerrada de volcanes','segunda de volcanes']}
+];
+function matchOfficialAddress(text){
+ const normalized=' '+normalizeSpeech(text)+' ';
+ const matches=addressCatalog.flatMap(item=>[item.name,...item.aliases].map(alias=>({name:item.name,alias:normalizeSpeech(alias)})))
+  .filter(item=>item.alias && normalized.includes(' '+item.alias+' '))
+  .sort((a,b)=>b.alias.length-a.alias.length);
+ return matches.length?matches[0].name:null;
+}
+
+// Extrae el número final del domicilio antes de buscar la calle en el catálogo.
+// Funciona con cifras ("20") y números hablados ("veinte").
+function splitAddressAndHouseNumber(text){
+ const raw=String(text||'').trim();
+ if(!raw)return {street:'',number:null};
+
+ // Acepta números dictados con o sin la palabra opcional "número".
+ const digitMatch=raw.match(/(?:^|\s)(\d{1,5})\s*$/);
+ if(digitMatch){
+  const street=raw.slice(0,digitMatch.index).replace(/[,\s]+$/,'').trim()
+   .replace(/\b(?:n[uú]mero|num|domicilio)\s*$/i,'').trim();
+  return {street,number:digitMatch[1]};
+ }
+
+ const tokens=raw.split(/\s+/);
+ // Prueba el último término y, si el reconocimiento insertó "número",
+ // también el término anterior. La palabra "número" nunca es obligatoria.
+ for(let cut=tokens.length-1;cut>=Math.max(0,tokens.length-3);cut--){
+  const candidate=tokens.slice(cut).join(' ');
+  const number=parseSpanishNumber(candidate);
+  if(number!==null && number>=1 && number<=99999){
+   const street=tokens.slice(0,cut).join(' ')
+    .replace(/\b(?:n[uú]mero|num|domicilio)\s*$/i,'').replace(/[,\s]+$/,'').trim();
+   if(street)return {street,number:String(number)};
+  }
+ }
+ return {street:raw,number:null};
+}
+
+function normalizeAddressDictation(text){
+ const split=splitAddressAndHouseNumber(text);
+ const streetText=split.street || String(text||'').trim();
+
+ if(split.number && !$('numeroDomicilio').value){
+  $('numeroDomicilio').value=split.number;
+ }
+
+ const official=matchOfficialAddress(streetText);
+ if(official){
+  $('direccionCatalogo').value=official;
+  return official;
+ }
+
+ $('direccionCatalogo').value='';
+ return streetText;
+}
+$('direccionCatalogo').onchange=()=>{
+ if($('direccionCatalogo').value)$('direccion').value=$('direccionCatalogo').value;
+};
+
+function parseSpanishNumber(text){
+ const normalized=normalizeSpeech(text);
+ const tokens=normalized.split(/[^a-z0-9]+/).filter(Boolean).filter(token=>!['numero','num','domicilio','casa'].includes(token));
+ const words={
+  uno:1,un:1,una:1,dos:2,tres:3,cuatro:4,cinco:5,seis:6,siete:7,ocho:8,nueve:9,
+  diez:10,once:11,doce:12,trece:13,catorce:14,quince:15,
+  dieciseis:16,diecisiete:17,dieciocho:18,diecinueve:19,veinte:20,vente:20,viente:20,
+  veintiuno:21,veintiun:21,veintiuna:21,veintidos:22,veintitres:23,
+  veinticuatro:24,veinticinco:25,veintiseis:26,veintisiete:27,
+  veintiocho:28,veintinueve:29,treinta:30
+ };
+ const digitMatches=normalized.match(/(?:^|\s)(\d{1,2})(?=\s|$)/g);
+ if(digitMatches){
+  const values=digitMatches.map(x=>Number(x.trim()));
+  return values.length===1?values[0]:null;
+ }
+ const found=[];
+ for(let i=0;i<tokens.length;i++){
+  const token=tokens[i];
+  if(token==='veinte'||token==='veinti'){
+   let j=i+1;
+   if(tokens[j]==='y')j++;
+   if(j<tokens.length && words[tokens[j]]>=1 && words[tokens[j]]<=9){
+    found.push(20+words[tokens[j]]);
+    i=j;
+    continue;
+   }
+  }
+  if(Object.prototype.hasOwnProperty.call(words,token))found.push(words[token]);
+ }
+ return found.length===1?found[0]:null;
+}
+function parseConeSpeech(text){
+ const normalized=normalizeSpeech(text);
+ if(/\b(pendiente|sin cono|sin letra)\b/.test(normalized))return {kind:'pending'};
+ const hasYellow=/\b(amarillo|amarilla|amarillos|amarillas)\b/.test(normalized);
+ const hasOrange=/\b(anaranjado|anaranjada|anaranjados|anaranjadas|naranja|naranjas)\b/.test(normalized);
+ if(hasYellow===hasOrange)return {kind:'invalid'};
+ const number=parseSpanishNumber(normalized);
+ if(!number||number<1||number>30)return {kind:'invalid'};
+ return {kind:'cone',number,color:hasYellow?'Amarillo':'Anaranjado'};
+}
+function parseMotorcycleLetter(text){
+ const normalized=normalizeSpeech(text).replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
+ if(/\b(pendiente|sin letra)\b/.test(normalized))return {kind:'pending'};
+ const words={a:'A',ah:'A',ha:'A',b:'B',be:'B',ve:'B',v:'B',c:'C',ce:'C',se:'C',d:'D',de:'D',e:'E',eh:'E'};
+ const tokens=normalized.split(' ').filter(Boolean);
+ let spoken='';
+ const marker=tokens.findIndex(t=>t==='letra');
+ if(marker>=0 && tokens[marker+1])spoken=tokens[marker+1];
+ else if(tokens[0]==='la' && tokens[1])spoken=tokens[1];
+ else if(tokens.length===1)spoken=tokens[0];
+ else if(tokens.length===2 && tokens[0]==='es')spoken=tokens[1];
+ const letter=words[spoken]||null;
+ return letter?{kind:'letter',letter}:{kind:'invalid'};
+}
+function closeMainMenu(){const menu=$('mainMenu'),toggle=$('menuToggle');if(menu)menu.classList.add('hidden');if(toggle)toggle.setAttribute('aria-expanded','false');}
+function setTab(tab){
+ if((tab==='reportes'||tab==='administracion')&&!activeProfile?.is_primary_admin){tab='operacion';}
+ document.querySelectorAll('.screen.view').forEach(x=>x.classList.toggle('hidden',x.id!==tab));
+ document.querySelectorAll('.main-nav button').forEach(x=>x.classList.toggle('active',x.dataset.tab===tab));
+ const labels={operacion:'Operación',reportes:'Reportes',administracion:'Administración'};if($('currentScreenLabel'))$('currentScreenLabel').textContent=labels[tab]||'Operación';closeMainMenu();
+ if(tab==='operacion'){setOperationView('entrada');renderOccupancy();renderOperatorHistory();}
+ if((tab==='reportes'||tab==='administracion')&&!activeProfile?.is_primary_admin){setTab('operacion');return;}if(tab==='reportes')renderHistory();renderOperatorHistory();
+}
+function setOperationView(tab){document.querySelectorAll('.opview').forEach(x=>x.classList.toggle('hidden',x.id!==tab));document.querySelectorAll('.operation-nav button').forEach(x=>x.classList.toggle('active',x.dataset.opview===tab));if(tab==='ocupacion')renderOccupancy();if(tab==='consultaOperativa')renderOperatorHistory();}
+$('menuToggle').addEventListener('click',()=>{const menu=$('mainMenu'),open=menu.classList.contains('hidden');menu.classList.toggle('hidden',!open);$('menuToggle').setAttribute('aria-expanded',String(open));});
+document.querySelectorAll('.main-nav button').forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
+document.addEventListener('click',e=>{if(!$('mainMenu').classList.contains('hidden')&&!e.target.closest('.menu-wrap'))closeMainMenu();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeMainMenu();});
+document.querySelectorAll('.operation-nav button').forEach(b=>b.onclick=()=>setOperationView(b.dataset.opview));
+function optionsCono(){
+ const t=$('tipo').value,sel=$('cono');
+ sel.innerHTML='';
+ if(t==='Motocicleta'){
+  sel.add(new Option('Seleccionar letra disponible',''));
+  for(const letter of ['A','B','C','D','E']){
+   const occupied=records.some(r=>r.active&&r.cono===letter);
+   const option=new Option(`Letra ${letter}${occupied?' — ocupada':''}`,letter);
+   option.disabled=occupied;
+   sel.add(option);
+  }
+  sel.add(new Option('PENDIENTE — sin letra disponible','PENDIENTE'));
+  $('coneHelp').textContent='Motocicletas: di «letra A», «letra B», «letra C», «letra D» o «letra E». También puedes seleccionar la letra manualmente.';
+  return;
+ }
+ sel.add(new Option('Seleccionar cono disponible',''));
+ ['Amarillo','Anaranjado'].forEach(color=>{
+  for(let n=1;n<=30;n++){
+   const occupied=records.some(r=>r.active&&r.cono===`${n} ${color}`);
+   const option=new Option(`${n} ${color}${occupied?' — ocupado':''}`,`${n} ${color}`);
+   option.disabled=occupied;
+   sel.add(option);
+  }
+ });
+ sel.add(new Option('PENDIENTE — sin cono disponible','PENDIENTE'));
+ $('coneHelp').textContent='Automóviles: di el número y color, por ejemplo «cinco amarillo», «25 anaranjado» o «veinte y cinco amarillo». También puedes seleccionar manualmente.';
+}
+$('tipo').onchange=()=>{$('coneSpeechResult').classList.add('hidden');optionsCono()};optionsCono();
+document.querySelectorAll('[data-mic]').forEach(btn=>{
+ let rec=null,active=false,permissionStream=null,stopTimer=null;
+ let addressCandidates=[];
+ let addressInterim='';
+ let coneCandidates=[];
+ let recognitionError='';
+ const finish=(delay=650)=>{
+  if(!active)return;
+  if(stopTimer)clearTimeout(stopTimer);
+  stopTimer=setTimeout(()=>{
+   if(!active)return;
+   try{rec&&rec.stop()}catch(e){}
+  },delay);
+ };
+ btn.addEventListener('pointerdown',async e=>{
+  e.preventDefault();
+  if(stopTimer){clearTimeout(stopTimer);stopTimer=null;}
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!window.isSecureContext){alert('El dictado requiere abrir CONTROL DE ACCESO desde un enlace HTTPS.');return}
+  if(!SR){alert('Este navegador no ofrece reconocimiento de voz compatible. Prueba Chrome actualizado.');return}
+  if(!navigator.mediaDevices?.getUserMedia){alert('No se puede solicitar permiso de micrófono en este contexto. Abre la aplicación desde HTTPS.');return}
+  try{
+   // Request permission, then release the raw stream before SpeechRecognition opens its own audio capture.
+   permissionStream=await navigator.mediaDevices.getUserMedia({audio:true});
+   permissionStream.getTracks().forEach(t=>t.stop());permissionStream=null;
+   rec=new SR();rec.lang='es-MX';rec.interimResults=true;rec.continuous=false;rec.maxAlternatives=5;
+   addressCandidates=[];
+   addressInterim='';
+   coneCandidates=[];
+   recognitionError='';
+   rec.onresult=ev=>{
+    if(btn.dataset.mic==='direccion'){
+     addressInterim='';
+     for(let i=ev.resultIndex;i<ev.results.length;i++){
+      const result=ev.results[i];
+      const alternatives=[];
+      for(let j=0;j<result.length;j++){
+       const transcript=String(result[j].transcript||'').trim();
+       if(transcript)alternatives.push(transcript);
+      }
+      if(alternatives.length){
+       addressCandidates.push(...alternatives);
+       if(!result.isFinal)addressInterim=alternatives[0];
+      }
+     }
+     return;
+    }
+    if(btn.dataset.mic==='cono'){
+     for(let i=ev.resultIndex;i<ev.results.length;i++){
+      const result=ev.results[i];
+      for(let j=0;j<result.length;j++){
+       const transcript=String(result[j].transcript||'').trim();
+       if(transcript)coneCandidates.push({text:transcript,isFinal:!!result.isFinal,alternative:j});
+      }
+     }
+     return;
+    }
+    const val=ev.results[ev.resultIndex]?.[0]?.transcript || ev.results[0][0].transcript;
+    $(btn.dataset.mic).value=btn.dataset.mic==='placa'?val.toUpperCase().replace(/\s+/g,'').replace(/[^A-Z0-9-]/g,''):val;
+   };
+   rec.onerror=ev=>{
+    recognitionError=ev.error||'';
+    if(btn.dataset.mic==='cono')return;
+    if(ev.error==='not-allowed')alert('Permiso de micrófono o reconocimiento de voz denegado. Revisa los permisos del sitio.');
+    else if(ev.error==='service-not-allowed'||ev.error==='network')alert('El servicio de reconocimiento de voz no está disponible. Comprueba Internet y vuelve a intentar.');
+   };
+   rec.onend=()=>{
+    if(stopTimer){clearTimeout(stopTimer);stopTimer=null;}
+    if(btn.dataset.mic==='cono'){
+     const status=$('coneSpeechResult');
+     const show=(message,isWarning=false)=>{
+      status.textContent=message;
+      status.classList.remove('hidden','ok','warn');
+      status.classList.add(isWarning?'warn':'ok');
+     };
+     if(recognitionError){
+      const messages={
+       'not-allowed':'No se concedió permiso para el micrófono. Revisa los permisos de Chrome.',
+       'no-speech':'No se detectó voz. Mantén pulsado el micrófono mientras dices el identificador.',
+       'network':'El servicio de reconocimiento no está disponible. Comprueba la conexión a Internet.',
+       'service-not-allowed':'El navegador no permitió utilizar el servicio de reconocimiento.'
+      };
+      show(messages[recognitionError]||'No se pudo completar el reconocimiento. Intenta nuevamente.',true);
+     }else{
+      const unique=[...new Map(coneCandidates.map(item=>[normalizeSpeech(item.text),item])).values()];
+      unique.sort((a,b)=>(Number(b.isFinal)-Number(a.isFinal))||(a.alternative-b.alternative));
+      const motorcycle=$('tipo').value==='Motocicleta';
+      let parsed=null,recognized='';
+      for(const candidate of unique){
+       const result=motorcycle?parseMotorcycleLetter(candidate.text):parseConeSpeech(candidate.text);
+       if(result.kind!=='invalid'){parsed=result;recognized=candidate.text;break;}
+      }
+      if(!parsed){
+       show(motorcycle?'No pude identificar la letra. Di claramente «letra A», «letra B», «letra C», «letra D» o «letra E».':'No pude identificar el número y el color. Di, por ejemplo, «cinco amarillo» o «25 anaranjado».',true);
+      }else if(parsed.kind==='pending'){
+       $('cono').value='PENDIENTE';
+       show('Identificador pendiente seleccionado.');
+      }else{
+       const choice=motorcycle?parsed.letter:`${parsed.number} ${parsed.color}`;
+       const option=[...$('cono').options].find(o=>o.value===choice);
+       if(!option){
+        show(`El identificador ${choice} no corresponde al tipo de vehículo seleccionado.`,true);
+       }else if(option.disabled){
+        show(`El identificador ${choice} ya está ocupado. Selecciona otro.`,true);
+       }else{
+        $('cono').value=choice;
+        show(`Identificador reconocido: ${choice}. Dictado: ${recognized}`);
+       }
+      }
+     }
+    }
+    if(btn.dataset.mic==='direccion'){
+     const candidates=[...new Set([...addressCandidates,addressInterim].map(x=>String(x||'').trim()).filter(Boolean))];
+     const score=text=>{
+      const split=splitAddressAndHouseNumber(text);
+      const official=matchOfficialAddress(split.street);
+      return (split.number?10000:0)+(official?1000+official.length:0)+Math.min(text.length,80)/100;
+     };
+     candidates.sort((a,b)=>score(b)-score(a));
+     const recognized=candidates[0]||'';
+     const status=$('addressSpeechResult');
+     if(recognized){
+      const split=splitAddressAndHouseNumber(recognized);
+      const official=matchOfficialAddress(split.street);
+      if(split.number)$('numeroDomicilio').value=split.number;
+      $('direccion').value=official||split.street||recognized;
+      $('direccionCatalogo').value=official||'';
+      if(status){
+       const numberText=split.number?' · Número: '+split.number:' · No se reconoció el número; puedes dictarlo nuevamente.';
+       status.textContent='Dictado recibido: '+recognized+numberText;
+       status.classList.remove('hidden');
+      }
+     }else if(status){
+      status.textContent='No se recibió texto del dictado. Mantén pulsado el micrófono un poco más e intenta nuevamente.';
+      status.classList.remove('hidden');
+     }
+    }
+    active=false;
+    btn.textContent='🎙';
+    btn.style.background='';
+    if(permissionStream){permissionStream.getTracks().forEach(t=>t.stop());permissionStream=null}
+   };
+   active=true;btn.textContent='■';btn.style.background='#b54b42';rec.start();
+  }catch(err){if(err.name==='NotAllowedError')alert('No se concedió permiso para usar el micrófono. Autorízalo para este sitio en Chrome.');else alert('No se pudo activar el micrófono: '+err.message);if(permissionStream){permissionStream.getTracks().forEach(t=>t.stop());permissionStream=null}}
+ });
+ btn.addEventListener('pointerup',()=>finish(700));
+ btn.addEventListener('pointerleave',()=>finish(700));
+ btn.addEventListener('pointercancel',()=>finish(250));
+});
+$('saveEntry').onclick=async()=>{
+ let fields=['direccion','motivo','nombre','identificacion','modelo'];
+ for(let f of fields){
+  if(!$(f).value.trim()){
+   alert('Completa el campo obligatorio: '+f);
+   $(f).focus();
+   return;
+  }
+ }
+ const tipo=$('tipo').value;
+ const cono=$('cono').value;
+ if(!cono){alert('Selecciona un cono o identificador.');return;}
+ if(tipo==='Automóvil'&&cono==='N/A'){alert('Selecciona un cono o PENDIENTE.');return;}
+ if(tipo==='Motocicleta'&&cono!=='PENDIENTE'&&!['A','B','C','D','E'].includes(cono)){
+  alert('Para motocicleta, selecciona una letra disponible de la A a la E o marca PENDIENTE.');
+  return;
+ }
+ if(cono!=='PENDIENTE'&&cono!=='N/A'&&records.some(r=>r.active&&r.cono===cono)){
+  alert(`El identificador ${cono} ya está ocupado. Selecciona otro.`);
+  optionsCono();
+  return;
+ }
+ const data={
+  id:id(),
+  tipo,
+  direccion:[$('direccion').value.trim(),$('numeroDomicilio').value.trim()?'número '+$('numeroDomicilio').value.trim():''].filter(Boolean).join(', '),
+  motivo:$('motivo').value.trim(),
+  nombre:formatPersonName($('nombre').value),
+  identificacion:$('identificacion').value.trim(),
+  cono,
+  placa:$('placa').value.toUpperCase().replace(/\s+/g,'').replace(/[^A-Z0-9-]/g,''),
+  modelo:$('modelo').value.trim(),
+  comentarios:$('comentarios').value.trim()||'Sin comentarios',
+  entry:now(),
+  exit:null,
+  active:true,
+  _created_by:authUser?.id||null,
+  _device_id:activeDevice?.id||null,
+  _pendingInsert:true
+ };
+ records.unshift(data);
+ if(!await saveData()){
+  records.shift();
+  return;
+ }
+ alert('Entrada registrada correctamente.');
+ ['direccion','numeroDomicilio','motivo','nombre','identificacion','placa','modelo'].forEach(k=>$(k).value='');
+  $('direccionCatalogo').value='';
+ $('comentarios').value='Sin comentarios';
+ optionsCono();
+ setTab('operacion');
+ queueAutomaticSync();
+};
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+$('searchExit').onclick=()=>{
+ const raw=$('searchValue').value.trim();
+ const type=$('searchType').value;
+ if(!raw){
+  alert('Escribe un dato para buscar.');
+  return;
+ }
+
+ let normalizedQuery='';
+ if(type==='cono'){
+  const parsed=parseConeSpeech(raw);
+  if(parsed.kind!=='cone'){
+   $('exitResults').innerHTML='<div class="notice warn">No pude interpretar el cono. Escribe o dicta, por ejemplo: «6 amarillo» o «25 anaranjado».</div>';
+   return;
+  }
+  normalizedQuery=`${parsed.number} ${parsed.color}`.toLocaleUpperCase('es-MX');
+ }else if(type==='letra'){
+  const parsed=parseMotorcycleLetter(raw);
+  if(parsed.kind!=='letter'){
+   $('exitResults').innerHTML='<div class="notice warn">No pude interpretar la letra. Escribe o dicta «letra C», por ejemplo.</div>';
+   return;
+  }
+  normalizedQuery=parsed.letter;
+ }else if(type==='placa'){
+  normalizedQuery=raw.toLocaleUpperCase('es-MX').replace(/\s+/g,'').replace(/[^A-Z0-9-]/g,'');
+ }else{
+  normalizedQuery=raw.toLocaleUpperCase('es-MX');
+ }
+
+ const hits=records.filter(r=>{
+  if(!r || !r.active)return false;
+  const cone=String(r.cono||'').trim().replace(/\s+/g,' ').toLocaleUpperCase('es-MX');
+  const plate=String(r.placa||'').toLocaleUpperCase('es-MX').replace(/\s+/g,'').replace(/[^A-Z0-9-]/g,'');
+  const name=String(r.nombre||'').toLocaleUpperCase('es-MX');
+  if(type==='cono')return cone===normalizedQuery;
+  if(type==='letra')return cone===normalizedQuery;
+  if(type==='placa')return plate===normalizedQuery;
+  if(type==='visitante')return name.includes(normalizedQuery)||plate.includes(normalizedQuery);
+  return false;
+ });
+
+ $('exitResults').innerHTML='';
+ $('exitConfirm').classList.add('hidden');
+ selectedExit=null;
+ if(!hits.length){
+  $('exitResults').innerHTML='<div class="notice warn">No hay una entrada activa que coincida.</div>';
+  return;
+ }
+ hits.forEach(r=>{
+  const d=document.createElement('div');
+  d.className='vehicle';
+  d.innerHTML=`<strong>${escapeHtml(formatPersonName(r.nombre||''))}</strong><p>${escapeHtml(r.modelo||'')} · Placa: ${escapeHtml(r.placa||'Sin placa')} · ${escapeHtml(r.cono||'Sin identificador')}</p><p>Entrada: ${escapeHtml(r.entry||'')}</p><button class="primary">SELECCIONAR</button>`;
+  d.querySelector('button').onclick=()=>selectExit(r);
+  $('exitResults').append(d);
+ });
+};
+function selectExit(r){selectedExit=r;$('exitConfirm').classList.remove('hidden');$('exitDetails').innerHTML=`<b>${escapeHtml(formatPersonName(r.nombre))}</b><br>${escapeHtml(r.direccion)}<br>${escapeHtml(r.modelo)}<br>Placa: ${escapeHtml(r.placa||'Sin placa')}<br>Identificador: ${escapeHtml(r.cono)}<br>Entrada: ${escapeHtml(r.entry)}<br><br>¿Confirma que este vehículo está saliendo?`;$('coneCheckLabel').classList.toggle('hidden',r.tipo!=='Automóvil');$('coneRecovered').checked=false}
+$('cancelExit').onclick=()=>{$('exitConfirm').classList.add('hidden');selectedExit=null};
+async function persistExitLocally(record){
+ // Guardar solo este registro en una transacción propia evita depender de
+ // reescribir toda la tabla para confirmar una salida sin conexión.
+ return new Promise((resolve,reject)=>{
+  if(!db) return reject(new Error('La base de datos local todavía no está disponible.'));
+  let tx;
+  try{
+   tx=db.transaction('records','readwrite');
+   tx.objectStore('records').put(record);
+  }catch(error){reject(error);return;}
+  tx.oncomplete=()=>resolve();
+  tx.onerror=()=>reject(tx.error||new Error('IndexedDB no pudo guardar la salida.'));
+  tx.onabort=()=>reject(tx.error||new Error('El guardado local de la salida fue cancelado.'));
+ });
+}
+$('confirmExit').onclick=async()=>{
+ const button=$('confirmExit');
+ if(button.disabled)return;
+ if(!selectedExit){
+  $('exitDetails').textContent='Selecciona primero el vehículo que está saliendo.';
+  $('exitConfirm').classList.remove('hidden');
+  return;
+ }
+ if(selectedExit.tipo==='Automóvil'&&selectedExit.cono!=='PENDIENTE'&&!$('coneRecovered').checked){
+  alert('Confirma la recuperación física del cono para registrar la salida.');return;
+ }
+ const record=records.find(r=>String(r.id)===String(selectedExit.id));
+ if(!record){alert('No se encontró el registro local. No se ha registrado la salida.');return;}
+ if(!record.active){alert('Este vehículo ya aparece como salido. Actualiza la búsqueda antes de continuar.');return;}
+ const previous={active:record.active,exit:record.exit,exitCreatedBy:record._exit_created_by,pending:record._pendingExitCloud,pendingInsert:record._pendingInsert};
+ button.disabled=true;button.textContent='GUARDANDO SALIDA…';
+ try{
+  record.active=false;
+  record.exit=now();
+  record._exit_created_by=authUser?.id||null;
+  // Siempre se deja una marca de salida pendiente. Si la entrada aún no está
+  // en la nube, también se subirá el registro ya cerrado cuando vuelva Internet.
+  record._pendingExitCloud=true;
+  if(!cloudIds.has(String(record.id)))record._pendingInsert=true;
+  await persistExitLocally(record);
+  // Actualizar la copia auxiliar sin convertir un fallo de localStorage en
+  // un falso fallo de IndexedDB.
+  try{localStorage.setItem('ca_demo_records',JSON.stringify(records));}catch(storageError){console.warn('No se pudo actualizar la copia auxiliar local:',storageError);}
+  $('exitConfirm').classList.add('hidden');
+  $('exitResults').innerHTML='';
+  $('searchValue').value='';
+  selectedExit=null;
+  renderOccupancy();
+  renderHistory();renderOperatorHistory();
+  updateSyncStatus();
+  $('syncReport').classList.remove('hidden');
+  $('syncReport').textContent=navigator.onLine
+   ?'Salida guardada en este teléfono. Está pendiente de confirmación en Supabase.'
+   :'Salida guardada en este teléfono sin conexión. Se enviará a Supabase al recuperar Internet.';
+  alert(navigator.onLine
+   ?'Salida guardada en este teléfono. Se sincronizará automáticamente.'
+   :'Salida guardada en este teléfono sin conexión. Se enviará al recuperar Internet.');
+  setTab('operacion');
+  queueAutomaticSync();
+ }catch(error){
+  record.active=previous.active;record.exit=previous.exit;
+  if(previous.exitCreatedBy===undefined)delete record._exit_created_by;else record._exit_created_by=previous.exitCreatedBy;
+  if(previous.pending===undefined)delete record._pendingExitCloud;else record._pendingExitCloud=previous.pending;
+  if(previous.pendingInsert===undefined)delete record._pendingInsert;else record._pendingInsert=previous.pendingInsert;
+  console.error('No se pudo guardar localmente la salida:',error);
+  $('syncReport').classList.remove('hidden');
+  $('syncReport').textContent='ERROR: la salida no se guardó. El vehículo continúa marcado como ocupado. '+(error?.message||'');
+  alert('No se pudo guardar la salida en este teléfono. El vehículo sigue ocupado. No cierres la aplicación; vuelve a intentarlo.');
+ }finally{
+  button.disabled=false;button.textContent='CONFIRMAR SALIDA';
+ }
+};
+const operatorNameById=new Map();
+function operatorLabel(userId){
+ if(!userId)return 'No disponible (registro anterior)';
+ return operatorNameById.get(String(userId))||(authUser&&String(authUser.id)===String(userId)?(activeProfile?.full_name||authUser.email||'Operador actual'):'Operador');
+}
+function vehicleCard(r){return `<div class="vehicle"><strong>${escapeHtml(formatPersonName(r.nombre))}</strong><p>${escapeHtml(r.tipo)} · ${escapeHtml(r.modelo)}</p><p>Placa: ${escapeHtml(r.placa||'Sin placa')} · Identificador: ${escapeHtml(r.cono)}</p><small>Entrada: ${escapeHtml(r.entry)} ${r.exit?' · Salida: '+escapeHtml(r.exit):''}</small></div>`}
+function historyVehicleCard(r){
+ const entryBy=operatorLabel(r._created_by);
+ const exitBy=r.exit?operatorLabel(r._exit_created_by):'—';
+ return `<div class="vehicle"><strong>${escapeHtml(formatPersonName(r.nombre))}</strong><p>${escapeHtml(r.tipo)} · ${escapeHtml(r.modelo)}</p><p>Placa: ${escapeHtml(r.placa||'Sin placa')} · Identificador: ${escapeHtml(r.cono)}</p><p>Entrada: ${escapeHtml(r.entry)}</p><small>Registró entrada: ${escapeHtml(entryBy)}</small>${r.exit?`<p>Salida: ${escapeHtml(r.exit)}</p><small>Registró salida: ${escapeHtml(exitBy)}</small>`:''}</div>`;
+}
+function renderOccupancy(){let active=records.filter(r=>r.active),departed=records.filter(r=>!r.active&&new Date(r.exit).toDateString()===new Date().toDateString());['yellowMap','orangeMap','bikeMap'].forEach(k=>$(k).innerHTML='');for(let color of ['Amarillo','Anaranjado'])for(let n=1;n<=30;n++){let val=`${n} ${color}`,r=active.find(x=>x.cono===val),d=document.createElement('div');d.className='cone '+(color==='Amarillo'?'yellow':'orange')+(r?' occupied':'');d.textContent=n;d.title=r?`${r.nombre} — ${r.modelo}`:'Disponible';$(color==='Amarillo'?'yellowMap':'orangeMap').append(d)}for(let l of ['A','B','C','D','E']){let r=active.find(x=>x.cono===l),d=document.createElement('div');d.className='cone'+(r?' occupied':'');d.textContent=l;d.title=r?`${r.nombre} — ${r.modelo}`:'Disponible';$('bikeMap').append(d)}
+$('pending').innerHTML=active.filter(r=>r.cono==='PENDIENTE').map(vehicleCard).join('')||'<small>No hay vehículos pendientes.</small>';$('departed').innerHTML=departed.map(vehicleCard).join('')||'<small>No hay salidas registradas hoy.</small>'}
+
+function applyRoleScreens(){
+ const isAdmin=!!activeProfile?.is_primary_admin;
+ const reportTab=document.querySelector('.main-nav button[data-tab="reportes"]');
+ const adminTab=document.querySelector('.main-nav button[data-tab="administracion"]');
+ if(reportTab)reportTab.classList.toggle('hidden',!isAdmin);
+ if(adminTab)adminTab.classList.toggle('hidden',!isAdmin);
+ if(!isAdmin){$('reportes').classList.add('hidden');$('administracion').classList.add('hidden');setTab('operacion');}
+}
+function renderOperatorHistory(){
+ const q=($('operatorHistorySearch').value||'').trim().toLocaleLowerCase('es-MX');
+ const found=records.filter(r=>[r.nombre,r.placa,r.direccion,r.identificacion,r.motivo,r.modelo,r.cono,r.tipo].join(' ').toLocaleLowerCase('es-MX').includes(q)).sort((a,b)=>historyEntryDate(b)-historyEntryDate(a));
+ $('operatorHistoryCount').textContent=`Mostrando ${found.length} movimientos`;
+ $('operatorHistoryList').innerHTML=found.map(historyVehicleCard).join('')||'<small>No se encontraron registros.</small>';
+}
+$('operatorHistorySearch').addEventListener('input',renderOperatorHistory);
+
+function historyEntryDate(record){
+ const raw=String(record.entry||'').split(',')[0].trim();
+ const m=raw.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/);
+ if(m)return new Date(Number(m[3]),Number(m[2])-1,Number(m[1]));
+ const parsed=new Date(raw);
+ return Number.isNaN(parsed.getTime())?new Date(0):parsed;
+}
+function filteredHistoryRecords(){
+ const q=($('historySearch').value||'').trim().toLocaleLowerCase('es-MX');
+ const from=$('historyFrom').value?new Date($('historyFrom').value+'T00:00:00'):null;
+ const to=$('historyTo').value?new Date($('historyTo').value+'T23:59:59.999'):null;
+ const status=$('historyStatus').value;
+ const type=$('historyType').value;
+ return records.filter(r=>{
+  const searchable=[r.nombre,r.placa,r.direccion,r.identificacion,r.motivo,r.modelo,r.cono,r.tipo].join(' ').toLocaleLowerCase('es-MX');
+  if(q&&!searchable.includes(q))return false;
+  if(status==='active'&&!r.active)return false;
+  if(status==='closed'&&(r.active||!r.exit))return false;
+  if(type!=='all'&&String(r.tipo||'')!==type)return false;
+  const date=historyEntryDate(r);
+  if(from&&date<from)return false;
+  if(to&&date>to)return false;
+  return true;
+ }).sort((a,b)=>historyEntryDate(b)-historyEntryDate(a));
+}
+function renderHistory(){
+ const filtered=filteredHistoryRecords();
+ $('historyCount').textContent=`Mostrando ${filtered.length} de ${records.length} movimientos`;
+ $('historyList').innerHTML=filtered.map(historyVehicleCard).join('')||'<small>No se encontraron registros con esos filtros.</small>';
+}
+['historySearch','historyFrom','historyTo','historyStatus','historyType'].forEach(id=>$(id).addEventListener(id==='historySearch'?'input':'change',renderHistory));
+$('clearHistoryFilters').onclick=()=>{
+ $('historySearch').value='';$('historyFrom').value='';$('historyTo').value='';
+ $('historyStatus').value='all';$('historyType').value='all';renderHistory();renderOperatorHistory();
+};
+
+$('exportExcel').onclick=()=>{
+  if(!activeProfile?.is_primary_admin){alert('Solo el administrador principal puede descargar reportes.');return;}
+  const exportRecords=filteredHistoryRecords();
+  if(!exportRecords.length){alert('No hay registros que coincidan con los filtros para exportar.');return;}
+  if(!window.XLSX){alert('No se pudo cargar el generador de Excel. Verifica tu conexión a Internet e inténtalo de nuevo.');return;}
+  const rows=exportRecords.map(r=>{
+    const entryDate=String(r.entry||'').split(',')[0]||'';
+    const entryTime=String(r.entry||'');
+    const entryResponsible=operatorLabel(r._created_by);
+    const exitValue=r.exit?`${r.exit} — ${operatorLabel(r._exit_created_by)}`:'';
+    return {
+      'Fecha':entryDate,
+      'Nombre':r.nombre||'',
+      'Dirección':r.direccion||'',
+      'Motivo':r.motivo||'',
+      'Identificación':r.identificacion||'',
+      'Tipo de vehículo':r.tipo||'',
+      'Placas':r.placa||'',
+      'Modelo':r.modelo||'',
+      'Cono identificador':r.cono||'',
+      'Entrada (hora y responsable)':entryTime?`${entryTime} — ${entryResponsible}`:'',
+      'Salida (hora y responsable)':exitValue,
+      'Comentario':r.comentarios||''
+    };
+  });
+  const worksheet=XLSX.utils.json_to_sheet(rows);
+  worksheet['!cols']=[
+    {wch:13},{wch:28},{wch:28},{wch:24},{wch:22},{wch:17},
+    {wch:20},{wch:25},{wch:18},{wch:48},{wch:48},{wch:32}
+  ];
+  worksheet['!autofilter']={ref:XLSX.utils.encode_range({s:{r:0,c:0},e:{r:rows.length,c:11}})};
+  worksheet['!freeze']={xSplit:0,ySplit:1,topLeftCell:'A2',activePane:'bottomLeft',state:'frozen'};
+  const workbook=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(workbook,worksheet,'Movimientos');
+  const dateStamp=new Date().toISOString().slice(0,10);
+  XLSX.writeFile(workbook,`reporte_control_acceso_${dateStamp}.xlsx`);
+};
+
+$('exportBackup').onclick=()=>{
+  if(!activeProfile?.is_primary_admin){alert('Solo el administrador principal puede descargar respaldos.');return;}
+  const backup={
+    app:'CONTROL DE ACCESO',
+    format:'ca-backup-v1',
+    exportedAt:new Date().toISOString(),
+    records:records
+  };
+  const blob=new Blob([JSON.stringify(backup,null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url;
+  a.download='respaldo_control_acceso_'+new Date().toISOString().slice(0,10)+'.json';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+  alert('Respaldo descargado. Conserva este archivo fuera del teléfono.');
+
+};
+
+let analyzedRestore=null;
+function normalizeBackupRecord(source){
+ if(!source||typeof source!=='object'||Array.isArray(source))return null;
+ const required=['id','tipo','direccion','motivo','nombre','identificacion','cono','placa','modelo','comentarios','entry'];
+ if(required.some(key=>typeof source[key]!=='string')||!source.id.trim()||!source.entry.trim())return null;
+ if(typeof source.active!=='boolean')return null;
+ if(source.exit!==null&&source.exit!==undefined&&typeof source.exit!=='string')return null;
+ const record={
+  id:String(source.id),tipo:source.tipo,direccion:source.direccion,motivo:source.motivo,
+  nombre:source.nombre,identificacion:source.identificacion,cono:source.cono,placa:source.placa,
+  modelo:source.modelo,comentarios:source.comentarios,entry:source.entry,
+  exit:source.exit||null,active:source.active
+ };
+ if(source._created_by)record._created_by=String(source._created_by);
+ if(source._device_id)record._device_id=String(source._device_id);
+ return record;
+}
+$('analyzeBackup').onclick=async()=>{
+ const report=$('restoreBackupReport'),confirmButton=$('confirmRestoreBackup'),file=$('restoreBackupFile').files?.[0];
+ analyzedRestore=null;confirmButton.classList.add('hidden');report.classList.remove('hidden');
+ if(!activeProfile?.is_primary_admin){report.textContent='Solo el administrador principal puede restaurar respaldos.';return;}
+ if(!file){report.textContent='Selecciona primero un archivo JSON.';return;}
+ if(file.size>10*1024*1024){report.textContent='El archivo supera el límite de 10 MB. No se procesó.';return;}
+ try{
+  const parsed=JSON.parse(await file.text());
+  if(parsed?.app!=='CONTROL DE ACCESO'||parsed?.format!=='ca-backup-v1'||!Array.isArray(parsed.records))throw new Error('El archivo no corresponde a un respaldo compatible de CONTROL DE ACCESO.');
+  const seen=new Set(),valid=[];let invalid=0,duplicatesInFile=0;
+  for(const item of parsed.records){
+   const record=normalizeBackupRecord(item);
+   if(!record){invalid++;continue;}
+   if(seen.has(record.id)){duplicatesInFile++;continue;}
+   seen.add(record.id);valid.push(record);
+  }
+  if(!valid.length)throw new Error('El archivo no contiene registros válidos para importar.');
+  const {data:cloudRows,error}=await supabase.from('access_records').select('id');
+  if(error)throw new Error('No se pudo consultar Supabase para detectar duplicados: '+error.message);
+  const cloudSet=new Set((cloudRows||[]).map(row=>String(row.id)));
+  const localSet=new Set(records.map(row=>String(row.id)));
+  const candidates=valid.filter(row=>!cloudSet.has(row.id)&&!localSet.has(row.id));
+  const alreadyCloud=valid.filter(row=>cloudSet.has(row.id)).length;
+  const alreadyLocal=valid.filter(row=>localSet.has(row.id)).length;
+  analyzedRestore={records:candidates,fileName:file.name,counts:{total:parsed.records.length,valid:valid.length,invalid,duplicatesInFile,alreadyCloud,alreadyLocal,toImport:candidates.length}};
+  const c=analyzedRestore.counts;
+  report.textContent=`Archivo válido: ${file.name}. Registros en archivo: ${c.total}. Válidos: ${c.valid}. Inválidos: ${c.invalid}. Duplicados dentro del archivo: ${c.duplicatesInFile}. Ya existentes en Supabase: ${c.alreadyCloud}. Ya existentes en este teléfono: ${c.alreadyLocal}. Nuevos para importar: ${c.toImport}. No se modificará ningún registro existente.`;
+  if(c.toImport>0)confirmButton.classList.remove('hidden');
+  else report.textContent+=' No hay registros nuevos que importar.';
+ }catch(error){report.textContent='No se pudo analizar el respaldo: '+error.message;}
+};
+$('confirmRestoreBackup').onclick=async()=>{
+ if(!activeProfile?.is_primary_admin||!analyzedRestore)return;
+ const list=analyzedRestore.records;
+ if(!list.length)return;
+ const ok=confirm(`Se agregarán ${list.length} registros nuevos al teléfono. Los registros locales y de Supabase no se sobrescribirán. Los registros nuevos quedarán pendientes de sincronización y se enviarán automáticamente. ¿Continuar?`);
+ if(!ok)return;
+ const button=$('confirmRestoreBackup');button.disabled=true;
+ try{
+  const latestCloud=await supabase.from('access_records').select('id');
+  if(latestCloud.error)throw latestCloud.error;
+  const cloudSet=new Set((latestCloud.data||[]).map(row=>String(row.id)));
+  const localSet=new Set(records.map(row=>String(row.id)));
+  const fresh=list.filter(row=>!cloudSet.has(row.id)&&!localSet.has(row.id)).map(row=>({...row,_pendingInsert:true}));
+  if(!fresh.length){$('restoreBackupReport').textContent='No se importó ningún registro: todos ya existen en el teléfono o en Supabase.';analyzedRestore=null;button.classList.add('hidden');return;}
+  const oldRecords=records;
+  records=[...fresh,...records];
+  if(!await saveData()){records=oldRecords;throw new Error('No se pudo guardar la importación local. Los registros anteriores se conservaron.');}
+  optionsCono();renderHistory();renderOperatorHistory();renderOccupancy();
+  $('restoreBackupReport').textContent=`Importación local completada: ${fresh.length} registros agregados. Se conservaron todos los registros existentes. Los nuevos movimientos se enviarán a Supabase automáticamente.`;
+  button.classList.add('hidden');$('restoreBackupFile').value='';analyzedRestore=null;
+  queueAutomaticSync();
+ }catch(error){$('restoreBackupReport').textContent='No se completó la importación: '+error.message;}
+ finally{button.disabled=false;}
+};
+
+
+
+// ---------------- SUPABASE: AUTENTICACION, DISPOSITIVOS Y SINCRONIZACION MANUAL ----------------
+const SUPABASE_URL='https://petajuvyhqfmqvbrfugg.supabase.co';
+const SUPABASE_ANON_KEY='sb_publishable_ZvN5u1tZgBipA79NLHSfng_OAZ9oIkn';
+const PRIMARY_DEVICE_FINGERPRINT='9b6a7f31-8c42-4d15-a903-6e2b51f47c80';
+const DEVICE_KEY='ca_device_fingerprint_v1';
+const AUTH_CONTEXT_CACHE_KEY='ca_approved_auth_context_v1';
+const SUPABASE_AUTH_STORAGE_KEY='sb-petajuvyhqfmqvbrfugg-auth-token';
+const SESSION_START_KEY='ca_session_started_at_v1';
+const OPERATOR_SESSION_DURATION_MS=12*60*60*1000;
+const ADMIN_SESSION_DURATION_MS=24*60*60*1000;
+let sessionExpiryTimer=null;
+let offlineSessionMode=false;
+let authBootstrapInProgress=false;
+let authUser=null;
+let passwordRecoveryMode=false;
+let activeProfile=null;
+let activeDevice=null;
+let supabase=null;
+let cloudIds=new Set();
+
+function showAuthMessage(message,isError=false){
+ const box=$('authMessage');box.textContent=message;box.classList.remove('hidden','ok','warn');box.classList.add(isError?'warn':'ok');
+}
+function getSessionStartedAt(){
+ let started=Number(localStorage.getItem(SESSION_START_KEY));
+ if(!Number.isFinite(started)||started<=0){
+  started=Date.now();
+  localStorage.setItem(SESSION_START_KEY,String(started));
+ }
+ return started;
+}
+function getSessionDurationMs(){
+ return activeProfile?.is_primary_admin===true?ADMIN_SESSION_DURATION_MS:OPERATOR_SESSION_DURATION_MS;
+}
+function getSessionDurationHours(){return getSessionDurationMs()===ADMIN_SESSION_DURATION_MS?24:12;}
+async function enforceSessionLimit(){
+ if(!authUser)return false;
+ const hours=getSessionDurationHours();
+ const expiresAt=getSessionStartedAt()+getSessionDurationMs();
+ if(Date.now()<expiresAt)return false;
+ await signOut();
+ showAuthMessage(`La sesión cumplió ${hours} horas y se cerró automáticamente. Inicia sesión nuevamente para continuar.`,true);
+ return true;
+}
+function startSessionExpiryMonitor(){
+ if(sessionExpiryTimer)clearInterval(sessionExpiryTimer);
+ getSessionStartedAt();
+ sessionExpiryTimer=setInterval(()=>{enforceSessionLimit().catch(error=>console.error('No se pudo cerrar la sesión vencida:',error));},15000);
+}
+function showPasswordRecovery(){
+ passwordRecoveryMode=true;
+ $('loginFields').classList.add('hidden');
+ $('passwordRecoveryPanel').classList.remove('hidden');
+ $('newPassword').value='';$('confirmNewPassword').value='';
+ showAuthMessage('Enlace de recuperación reconocido. Establece tu nueva contraseña.',false);
+}
+function getDeviceFingerprint(){
+ let value=localStorage.getItem(DEVICE_KEY);
+ if(!value){
+  value=$('claimPrimaryDevice').checked?PRIMARY_DEVICE_FINGERPRINT:crypto.randomUUID();
+  localStorage.setItem(DEVICE_KEY,value);
+ }
+ return value;
+}
+function createSupabaseClient(){
+ const customFetch=(url,options={})=>{
+  const headers=new Headers(options.headers||{});
+  const fingerprint=localStorage.getItem(DEVICE_KEY);
+  if(fingerprint)headers.set('x-device-id',fingerprint);
+  return fetch(url,{...options,headers});
+ };
+ // La sesión queda persistida en el almacenamiento local del navegador/PWA.
+ // No se borra ni se cierra automáticamente por fallos temporales de red.
+ return window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{
+  global:{fetch:customFetch},
+  auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false,storage:window.localStorage,storageKey:SUPABASE_AUTH_STORAGE_KEY}
+ });
+}
+function saveApprovedAuthContext(user,profile,device){
+ if(!user?.id||profile?.active!==true||device?.status!=='approved')return;
+ try{localStorage.setItem(AUTH_CONTEXT_CACHE_KEY,JSON.stringify({userId:user.id,profile,device,deviceFingerprint:localStorage.getItem(DEVICE_KEY),savedAt:new Date().toISOString()}));}catch(error){console.warn('No se pudo guardar el contexto de acceso local:',error);}
+}
+function readApprovedAuthContext(user){
+ try{
+  const raw=localStorage.getItem(AUTH_CONTEXT_CACHE_KEY);if(!raw)return null;
+  const cached=JSON.parse(raw);
+  if(cached.userId!==user?.id||cached.deviceFingerprint!==localStorage.getItem(DEVICE_KEY)||cached.profile?.active!==true||cached.device?.status!=='approved')return null;
+  return cached;
+ }catch(error){return null;}
+}
+function readPersistedSessionFallback(){
+ try{
+  const raw=localStorage.getItem(SUPABASE_AUTH_STORAGE_KEY);if(!raw)return null;
+  const parsed=JSON.parse(raw);const session=parsed?.currentSession||parsed;
+  if(!session?.access_token||!session?.user?.id)return null;
+  return session;
+ }catch(error){return null;}
+}
+async function restoreOfflineApp(user){
+ const cached=readApprovedAuthContext(user);
+ if(!cached)return false;
+ authUser=user;activeProfile=cached.profile;activeDevice=cached.device;startSessionExpiryMonitor();offlineSessionMode=true;operatorNameById.set(String(user.id),cached.profile?.full_name||user.email||'Operador actual');
+ $('authGate').classList.add('hidden');$('appShell').classList.remove('hidden');applyRoleScreens();
+ $('sync').textContent='● SIN CONEXIÓN · SESIÓN CONSERVADA';
+ syncState='offline';updateSyncStatus();renderHistory();renderOperatorHistory();renderOccupancy();
+ return true;
+}
+function localToCloud(r){
+ return {
+  id:String(r.id),vehicle_type:r.tipo||'',address:r.direccion||'',reason:r.motivo||'',
+  visitor_name:r.nombre||'',identification:r.identificacion||'',identifier:r.cono||'',
+  plate:r.placa||'',model:r.modelo||'',comments:r.comentarios||'',
+  entry_time:r.entry||'',exit_time:r.exit||null,active:!!r.active,
+  created_by:r._created_by||null,device_id:r._device_id||null,
+  exit_created_by:r._exit_created_by||null
+ };
+}
+function cloudToLocal(r){
+ return {
+  id:String(r.id),tipo:r.vehicle_type||'',direccion:r.address||'',motivo:r.reason||'',
+  nombre:r.visitor_name||'',identificacion:r.identification||'',cono:r.identifier||'',
+  placa:r.plate||'',modelo:r.model||'',comentarios:r.comments||'Sin comentarios',
+  entry:r.entry_time||'',exit:r.exit_time||null,active:!!r.active,
+  _created_by:r.created_by||null,_device_id:r.device_id||null,
+  _exit_created_by:r.exit_created_by||null
+ };
+}
+async function checkProfile(user){
+ const {data,error}=await supabase.from('profiles')
+  .select('id,role,is_primary_admin,active,full_name')
+  .eq('id',user.id).maybeSingle();
+ if(error)throw error;
+ if(!data||data.active!==true)throw new Error('La cuenta no tiene un perfil activo. Solicita al administrador que revise tu acceso.');
+ return data;
+}
+async function ensureDevice(user,profile){
+ const fingerprint=getDeviceFingerprint();
+ let {data,error}=await supabase.from('devices')
+  .select('id,user_id,device_name,device_fingerprint,status')
+  .eq('user_id',user.id).eq('device_fingerprint',fingerprint).maybeSingle();
+ if(error)throw error;
+ if(!data){
+  const deviceName=(navigator.userAgent||'Dispositivo').slice(0,120);
+  const result=await supabase.from('devices').insert({
+   user_id:user.id,device_name:deviceName,device_fingerprint:fingerprint,status:'pending'
+  }).select('id,user_id,device_name,device_fingerprint,status').single();
+  if(result.error)throw result.error;
+  data=result.data;
+ }
+ activeDevice=data;
+ if(data.status!=='approved'){
+  $('authGate').classList.remove('hidden');$('appShell').classList.add('hidden');
+  $('authMessage').textContent='Este dispositivo está pendiente de aprobación. El administrador principal debe autorizarlo desde un dispositivo aprobado.';
+  $('authMessage').classList.remove('hidden');$('authMessage').classList.add('warn');
+  return false;
+ }
+ return true;
+}
+async function fetchCloudAndMerge(){
+ const {data,error}=await supabase.from('access_records')
+  .select('id,vehicle_type,address,reason,visitor_name,identification,identifier,plate,model,comments,entry_time,exit_time,active,created_by,device_id,exit_created_by');
+ if(error)throw error;
+ const cloud=(data||[]).map(cloudToLocal);
+ cloudIds=new Set(cloud.map(r=>String(r.id)));
+ const localById=new Map(records.map(r=>[String(r.id),r]));
+ const merged=[];
+ for(const item of cloud){
+  const local=localById.get(String(item.id));
+  if(local&&(local._pendingExitCloud||local._pendingInsert)){
+   merged.push(local); // No sustituir una operación local pendiente con la versión de la nube.
+  }else merged.push(item);
+  localById.delete(String(item.id));
+ }
+ for(const remaining of localById.values())merged.push(remaining);
+ records=merged;
+ await saveData();
+}
+async function loadAdminDevices(){
+ if(!activeProfile?.is_primary_admin)return;
+ $('adminDevices').classList.remove('hidden');
+ $('operatorList').innerHTML='<small>Consultando operadores…</small>';
+ const {data:operators,error:operatorError}=await supabase.rpc('admin_list_operators');
+ if(operatorError){
+  $('operatorList').textContent='No se pudieron consultar los operadores: '+operatorError.message;
+ }else{
+  operatorNameById.clear();
+  if(authUser?.id)operatorNameById.set(String(authUser.id),'Administrador principal');
+  (operators||[]).forEach(op=>{
+   if(op.user_id&&op.full_name)operatorNameById.set(String(op.user_id),String(op.full_name));
+  });
+  $('operatorList').innerHTML='';
+  const grouped=new Map();
+  (operators||[]).forEach(op=>{
+   const key=String(op.user_id);
+   if(!grouped.has(key))grouped.set(key,{...op,devices:[]});
+   if(op.device_id)grouped.get(key).devices.push(op);
+  });
+  grouped.forEach(op=>{
+   const card=document.createElement('div');card.className='vehicle';
+   const heading=document.createElement('strong');heading.textContent=op.full_name||'Operador sin nombre';
+   const email=document.createElement('p');email.textContent=op.email||'Correo no disponible';
+   const idText=document.createElement('small');idText.textContent='ID: '+op.user_id;
+   const accountState=document.createElement('p');accountState.textContent='Cuenta: '+(op.active?'Activa':'Inactiva');
+   const editLabel=document.createElement('label');editLabel.textContent='Nombre del operador';
+   const input=document.createElement('input');input.type='text';input.maxLength=100;input.value=op.full_name||'';input.placeholder='Nombre completo';
+   const save=document.createElement('button');save.className='primary';save.textContent='GUARDAR NOMBRE';
+   save.onclick=async()=>{
+    const fullName=input.value.trim();
+    if(!fullName){alert('Escribe el nombre del operador.');return;}
+    save.disabled=true;
+    const {error}=await supabase.rpc('admin_set_operator_name',{p_user_id:op.user_id,p_full_name:fullName});
+    if(error){alert('No se pudo guardar el nombre: '+error.message);save.disabled=false;return;}
+    alert('Nombre actualizado correctamente.');
+    await loadAdminDevices();
+   };
+   card.append(heading,email,idText,accountState,editLabel,input,save);
+   const deviceSummary=document.createElement('p');
+   deviceSummary.textContent=op.devices.length?'Dispositivos: '+op.devices.map(d=>(d.device_name||'Sin nombre')+' ('+(d.device_status||'sin estado')+')').join(', '):'Dispositivos: ninguno registrado';
+   card.append(deviceSummary);
+   $('operatorList').append(card);
+  });
+  if(!grouped.size)$('operatorList').innerHTML='<small>No hay operadores registrados.</small>';
+  renderHistory();renderOperatorHistory();
+ }
+ const {data,error}=await supabase.from('devices')
+  .select('id,user_id,device_name,device_fingerprint,status,created_at')
+  .order('created_at',{ascending:false});
+ if(error){$('deviceList').textContent='No se pudieron consultar los dispositivos: '+error.message;return;}
+ $('deviceList').innerHTML='';
+ (data||[]).forEach(device=>{
+  const card=document.createElement('div');card.className='vehicle';
+  const state=document.createElement('p');state.textContent='Estado: '+device.status;
+  const name=document.createElement('strong');name.textContent=device.device_name||'Dispositivo sin nombre';
+  const user=document.createElement('small');user.textContent='Usuario: '+(operatorNameById.get(String(device.user_id))||device.user_id);
+  card.append(name,state,user);
+  if(device.status==='pending'){
+   const approve=document.createElement('button');approve.className='primary';approve.textContent='APROBAR DISPOSITIVO';
+   approve.onclick=async()=>{
+    approve.disabled=true;
+    const {error:updateError}=await supabase.from('devices').update({status:'approved'}).eq('id',device.id);
+    if(updateError){alert('No se pudo aprobar: '+updateError.message);approve.disabled=false;return;}
+    await loadAdminDevices();
+   };
+   card.append(approve);
+  }
+  $('deviceList').append(card);
+ });
+ if(!(data||[]).length)$('deviceList').innerHTML='<small>No hay dispositivos registrados.</small>';
+}
+let syncInFlight=null;
+let autoSyncTimer=null;
+let autoSyncDebounce=null;
+let syncState='idle';
+let syncLastError='';
+const LAST_SYNC_KEY='ca_last_successful_sync_v1';
+function pendingSyncCount(){return records.filter(r=>r._pendingInsert||r._pendingExitCloud||!cloudIds.has(String(r.id))).length;}
+function formatSyncDate(value){
+ if(!value)return 'todavía no disponible en este teléfono';
+ const d=new Date(value);
+ return Number.isNaN(d.getTime())?'todavía no disponible en este teléfono':d.toLocaleString('es-MX',{dateStyle:'short',timeStyle:'short'});
+}
+function updateSyncStatus(label){
+ const pending=pendingSyncCount();
+ const last=localStorage.getItem(LAST_SYNC_KEY);
+ const retryButton=$('syncNow');
+ if(retryButton){
+  const needsRetry=!!authUser&&(pending>0||syncState==='error'||syncState==='offline'||!navigator.onLine||offlineSessionMode);
+  retryButton.classList.toggle('hidden',!needsRetry);
+  retryButton.disabled=syncState==='syncing';
+  retryButton.textContent=syncState==='syncing'?'SINCRONIZANDO…':'REINTENTAR SINCRONIZACIÓN';
+ }
+ let header='● INDEXEDDB ACTIVO',stateText='Datos guardados en este teléfono.',color='var(--yellow)';
+ if(authUser){
+  if(syncState==='syncing'){header='● SINCRONIZANDO…';stateText='Enviando y consultando movimientos en Supabase…';color='var(--yellow)';}
+  else if(!navigator.onLine||offlineSessionMode){header=`● SESIÓN LOCAL · ${pending} PENDIENTES`;stateText='Sesión conservada en este teléfono. La conexión con Supabase se validará al recuperar Internet; los cambios permanecen guardados localmente.';color='var(--red)';}
+  else if(syncState==='error'){header='● ERROR DE SINCRONIZACIÓN';stateText='No se pudo completar la sincronización. Se volverá a intentar automáticamente.';color='var(--red)';}
+  else if(pending){header=`● ${pending} MOVIMIENTO(S) PENDIENTE(S)`;stateText='Hay movimientos esperando confirmación de Supabase.';color='var(--yellow)';}
+  else if(syncState==='success'||label){header=label||'● SUPABASE SINCRONIZADO';stateText='Todos los movimientos de este teléfono están sincronizados.';color='var(--green)';}
+  else{header='● CONECTADO A SUPABASE';stateText='Conectado. Esperando la primera sincronización correcta.';color='var(--yellow)';}
+ }
+ $('sync').textContent=header;
+ const panel=$('syncPanel');
+ if(panel){
+  $('syncStateText').textContent=stateText;
+  $('syncPendingText').textContent=`Movimientos pendientes: ${pending}`;
+  $('syncLastText').textContent='Última sincronización correcta: '+formatSyncDate(last);
+  panel.style.borderLeftColor=color;
+  const error=$('syncErrorText');
+  if(syncLastError){error.textContent='Detalle del último error: '+syncLastError;error.classList.remove('hidden');}
+  else error.classList.add('hidden');
+ }
+}
+function queueAutomaticSync(){
+ if(!authUser||!activeDevice||activeDevice.status!=='approved')return;
+ clearTimeout(autoSyncDebounce);
+ autoSyncDebounce=setTimeout(()=>{syncNow({automatic:true});},700);
+ updateSyncStatus();
+}
+async function enterAuthenticatedApp(user){
+ authUser=user;
+ if(!navigator.onLine){
+  if(await restoreOfflineApp(user))return;
+  throw new Error('Este teléfono no tiene conexión y todavía no cuenta con una autorización guardada para trabajar sin conexión. Conéctalo a Internet e inicia sesión una vez.');
+ }
+ activeProfile=await checkProfile(user);
+ startSessionExpiryMonitor();
+ if(!await ensureDevice(user,activeProfile))return;
+ saveApprovedAuthContext(user,activeProfile,activeDevice);
+ offlineSessionMode=false;
+ $('authGate').classList.add('hidden');$('appShell').classList.remove('hidden');applyRoleScreens();
+ $('sync').textContent='● CONECTANDO A SUPABASE';
+ try{await fetchCloudAndMerge();}catch(error){
+  if(await restoreOfflineApp(user))return;
+  throw error;
+ }
+ updateSyncStatus();
+ if(activeProfile.is_primary_admin)await loadAdminDevices();
+ queueAutomaticSync();
+ if(autoSyncTimer)clearInterval(autoSyncTimer);
+ autoSyncTimer=setInterval(()=>{
+  if(document.visibilityState==='visible'&&navigator.onLine&&!offlineSessionMode)syncNow({automatic:true});
+ },30000);
+}
+function cloudPayloadMatches(localRecord,cloudRecord){
+ const expected=localToCloud(localRecord);
+ const fields=['id','vehicle_type','address','reason','visitor_name','identification','identifier','plate','model','comments','entry_time','created_by','device_id'];
+ return fields.every(field=>{
+  const a=expected[field]===undefined?null:expected[field];
+  const b=cloudRecord[field]===undefined?null:cloudRecord[field];
+  return a===b;
+ });
+}
+async function findCloudRecord(recordId){
+ const {data,error}=await supabase.from('access_records')
+  .select('id,vehicle_type,address,reason,visitor_name,identification,identifier,plate,model,comments,entry_time,exit_time,active,created_by,device_id,exit_created_by')
+  .eq('id',recordId).maybeSingle();
+ if(error)throw error;
+ return data||null;
+}
+async function syncNow(options={}){
+ const automatic=!!options.automatic;
+ if(!authUser||!activeDevice||activeDevice.status!=='approved'){
+  if(!automatic)alert('Inicia sesión desde un dispositivo aprobado antes de sincronizar.');
+  return;
+ }
+ if(!navigator.onLine||offlineSessionMode){updateSyncStatus();if(!automatic){$('syncReport').classList.remove('hidden');$('syncReport').textContent='Sin conexión con Supabase. Los movimientos permanecen guardados en este teléfono y se enviarán al recuperar Internet.';}return;}
+ if(syncInFlight)return syncInFlight;
+ syncInFlight=(async()=>{
+  const report=$('syncReport');
+  syncState='syncing';syncLastError='';updateSyncStatus();
+  if(!automatic){report.classList.remove('hidden');report.textContent='Sincronizando movimientos pendientes…';}
+  try{
+   const {data:cloudRows,error:readError}=await supabase.from('access_records')
+    .select('id,vehicle_type,address,reason,visitor_name,identification,identifier,plate,model,comments,entry_time,exit_time,active,created_by,device_id,exit_created_by');
+   if(readError)throw readError;
+   const cloudById=new Map((cloudRows||[]).map(row=>[String(row.id),row]));
+   cloudIds=new Set(cloudById.keys());
+   let uploaded=0,closed=0,errors=0,duplicatesVerified=0;
+   for(const record of [...records]){
+    const recordId=String(record.id);
+    const cloudRecord=cloudById.get(recordId);
+    if(!cloudRecord){
+     const {error:insertError}=await supabase.from('access_records').insert(localToCloud(record));
+     if(insertError){
+      if(insertError.code==='23505'){
+       // Otra solicitud pudo insertar el mismo ID: verificar el contenido antes de darlo por resuelto.
+       try{
+        const existingRecord=await findCloudRecord(recordId);
+        if(existingRecord&&cloudPayloadMatches(record,existingRecord)){
+         cloudById.set(recordId,existingRecord);cloudIds.add(recordId);
+         delete record._pendingInsert;delete record._pendingExitCloud;duplicatesVerified++;
+        }else{
+         errors++;record._pendingInsert=true;
+         console.error('Conflicto de identificador: el registro existente no coincide con el registro local.',recordId);
+        }
+       }catch(verifyError){errors++;record._pendingInsert=true;console.error('No se pudo verificar el registro duplicado '+recordId,verifyError);}
+      }else{errors++;record._pendingInsert=true;console.error('Error subiendo registro '+recordId,insertError);}
+     }else{
+      const inserted=localToCloud(record);
+      cloudById.set(recordId,inserted);cloudIds.add(recordId);uploaded++;
+      delete record._pendingInsert;delete record._pendingExitCloud;
+     }
+    }else if(record._pendingInsert){
+     if(cloudPayloadMatches(record,cloudRecord)){
+      delete record._pendingInsert;duplicatesVerified++;
+      if(record._pendingExitCloud){
+       const {error:closeError}=await supabase.rpc('close_access_record',{p_record_id:recordId,p_exit_time:record.exit||now(),p_exit_created_by:record._exit_created_by||authUser.id});
+       if(closeError){errors++;console.error('Error registrando salida '+recordId,closeError);}
+       else{delete record._pendingExitCloud;closed++;}
+      }
+     }else{
+      errors++;record._pendingInsert=true;
+      console.error('El ID local ya existe en Supabase, pero sus datos no coinciden. Se conserva el registro local pendiente.',recordId);
+     }
+    }else if(record._pendingExitCloud){
+     const {error:closeError}=await supabase.rpc('close_access_record',{p_record_id:recordId,p_exit_time:record.exit||now(),p_exit_created_by:record._exit_created_by||authUser.id});
+     if(closeError){errors++;console.error('Error registrando salida '+recordId,closeError);}
+     else{delete record._pendingExitCloud;closed++;}
+    }
+   }
+   await saveData();
+   await fetchCloudAndMerge();
+   if(errors===0){localStorage.setItem(LAST_SYNC_KEY,new Date().toISOString());syncState='success';syncLastError='';}
+   else{syncState='error';syncLastError=`${errors} operación(es) no pudieron confirmarse. Los datos locales se conservaron.`;}
+   updateSyncStatus(errors?'● SINCRONIZACIÓN CON OBSERVACIONES':'● SUPABASE SINCRONIZADO');
+   if(!automatic){report.textContent=`Sincronización terminada. Entradas nuevas enviadas: ${uploaded}. Salidas pendientes confirmadas: ${closed}. Registros existentes verificados: ${duplicatesVerified}. Errores: ${errors}. Pendientes restantes: ${pendingSyncCount()}.`;}
+   else if(errors){report.classList.remove('hidden');report.textContent=`Sincronización automática con observaciones. Pendientes por reintentar: ${pendingSyncCount()}.`}
+  }catch(error){
+   console.error('Error de sincronización:',error);
+   syncState='error';syncLastError=error?.message||'Error desconocido';
+   updateSyncStatus('● ERROR DE SINCRONIZACIÓN');
+   if(!automatic){report.classList.remove('hidden');report.textContent='No se completó la sincronización: '+error.message;}
+  }finally{syncInFlight=null;updateSyncStatus();}
+ })();
+ return syncInFlight;
+}
+window.addEventListener('online',async()=>{
+ updateSyncStatus();
+ if(!authUser)return;
+ try{
+  const user=authUser;
+  activeProfile=await checkProfile(user);
+  if(!await ensureDevice(user,activeProfile)){offlineSessionMode=true;return;}
+  saveApprovedAuthContext(user,activeProfile,activeDevice);offlineSessionMode=false;
+  await fetchCloudAndMerge();queueAutomaticSync();
+ }catch(error){syncState='error';syncLastError=error?.message||'No se pudo validar el acceso al recuperar Internet.';updateSyncStatus();}
+});
+window.addEventListener('offline',()=>{syncState='offline';updateSyncStatus();});
+document.addEventListener('visibilitychange',()=>{
+ if(document.visibilityState==='visible'&&authUser){
+  enforceSessionLimit().then(expired=>{if(!expired){updateSyncStatus();if(navigator.onLine&&!offlineSessionMode)syncNow({automatic:true});}}).catch(error=>console.error('No se pudo validar el límite de sesión:',error));
+ }
+});
+async function signOut(){
+ try{localStorage.removeItem(AUTH_CONTEXT_CACHE_KEY);localStorage.removeItem(SESSION_START_KEY);}catch(error){}
+ if(sessionExpiryTimer){clearInterval(sessionExpiryTimer);sessionExpiryTimer=null;}
+ if(autoSyncTimer){clearInterval(autoSyncTimer);autoSyncTimer=null;}
+ if(autoSyncDebounce){clearTimeout(autoSyncDebounce);autoSyncDebounce=null;}
+ if(supabase)await supabase.auth.signOut();
+ authUser=null;activeProfile=null;activeDevice=null;cloudIds=new Set();
+ $('appShell').classList.add('hidden');$('authGate').classList.remove('hidden');
+ $('authPassword').value='';$('authMessage').classList.add('hidden');
+ $('sync').textContent='● SESIÓN CERRADA';
+}
+$('loginButton').onclick=async()=>{
+ const email=$('authEmail').value.trim(),password=$('authPassword').value;
+ if(!email||!password){showAuthMessage('Escribe tu correo y contraseña.',true);return;}
+ $('loginButton').disabled=true;$('loginButton').textContent='CONECTANDO…';
+ try{
+  if(!supabase)supabase=createSupabaseClient();
+  // Solo se aplica la huella provisional cuando el usuario marca expresamente el teléfono principal.
+  if(!localStorage.getItem(DEVICE_KEY))getDeviceFingerprint();
+  const {data,error}=await supabase.auth.signInWithPassword({email,password});
+  if(error)throw error;
+  localStorage.setItem(SESSION_START_KEY,String(Date.now()));
+  try{await enterAuthenticatedApp(data.user);}
+  catch(entryError){
+   if(!(await restoreOfflineApp(data.user)))throw entryError;
+  }
+  $('authPassword').value='';
+  if(activeDevice?.status==='approved')showAuthMessage(offlineSessionMode?'Sesión conservada en este teléfono. Sin conexión con Supabase.':'Sesión iniciada correctamente.');
+ }catch(error){showAuthMessage('No se pudo iniciar sesión: '+error.message,true);}
+ finally{$('loginButton').disabled=false;$('loginButton').textContent='INICIAR SESIÓN';}
+};
+
+const TEST_RECORD_IDS = [
+ 'mx6o7k0cqpi9','mx6on9mzxda0','mx6phhfx7y8m','mx6pm7nrb2cp',
+ 'mx6tcax2rtgh','mx7t6nmjbxp4','mxanw8jwgtqp','mxanznulvhqs',
+ 'mxao2g60aaat','mxao7b7nvj4u','mxapesvt2wmf','mxapzznvotgg',
+ 'mxi6igazl92m'
+];
+if($('removeTestRecords'))$('removeTestRecords').onclick=async()=>{
+ if(!activeProfile?.is_primary_admin){
+  alert('Solo el administrador principal puede realizar esta limpieza.');
+  return;
+ }
+ const found=records.filter(r=>TEST_RECORD_IDS.includes(String(r.id)));
+ if(!found.length){
+  $('localCleanupReport').classList.remove('hidden');
+  $('localCleanupReport').textContent='No se encontraron registros de prueba en este teléfono. No se modificó ningún dato.';
+  return;
+ }
+ const ok=confirm(`Se eliminarán ${found.length} registros de prueba de este teléfono. Los demás registros permanecerán intactos. ¿Deseas continuar?`);
+ if(!ok)return;
+ try{
+  const tx=db.transaction('records','readwrite');
+  const store=tx.objectStore('records');
+  TEST_RECORD_IDS.forEach(testId=>store.delete(testId));
+  await new Promise((resolve,reject)=>{
+   tx.oncomplete=resolve;
+   tx.onerror=()=>reject(tx.error||new Error('No se pudieron eliminar los registros locales.'));
+   tx.onabort=()=>reject(tx.error||new Error('La limpieza local fue cancelada.'));
+  });
+  records=records.filter(r=>!TEST_RECORD_IDS.includes(String(r.id)));
+  localStorage.setItem('ca_demo_records',JSON.stringify(records));
+  optionsCono();
+  renderHistory();renderOperatorHistory();
+  renderOccupancy();
+  $('localCleanupReport').classList.remove('hidden');
+  $('localCleanupReport').textContent=`Limpieza local completada. Registros de prueba eliminados: ${found.length}. Registros locales conservados: ${records.length}.`;
+  alert(`Limpieza completada. Se eliminaron ${found.length} registros de prueba. Los demás registros se conservaron.`);
+ }catch(error){
+  $('localCleanupReport').classList.remove('hidden');
+  $('localCleanupReport').textContent='No se completó la limpieza local: '+error.message;
+  alert('No se pudo completar la limpieza local. No pulses sincronizar; solicita asistencia.');
+ }
+};
+
+$('clearAllLocalRecords').onclick=async()=>{
+ if(!activeProfile?.is_primary_admin){
+  alert('Solo el administrador principal puede realizar esta limpieza.');
+  return;
+ }
+ if(!navigator.onLine){
+  alert('Conecta el teléfono a Internet antes de iniciar la limpieza. La aplicación cerrará la sesión al terminar.');
+  return;
+ }
+ const total=records.length;
+ const ok=confirm(`ATENCIÓN: se eliminarán TODOS los ${total} registros guardados en este teléfono, incluidos los importados desde respaldos. Las cuentas, dispositivos y configuración se conservarán. Después se cerrará la sesión para impedir que la sincronización vuelva a descargar registros antes de limpiar Supabase. ¿Confirmas?`);
+ if(!ok)return;
+ const second=prompt('Para confirmar escribe exactamente: BORRAR TODOS');
+ if(second!=='BORRAR TODOS'){
+  alert('Limpieza cancelada. No se modificó ningún registro.');
+  return;
+ }
+ const button=$('clearAllLocalRecords');
+ button.disabled=true;button.textContent='ELIMINANDO REGISTROS…';
+ try{
+  if(autoSyncTimer){clearInterval(autoSyncTimer);autoSyncTimer=null;}
+  if(autoSyncDebounce){clearTimeout(autoSyncDebounce);autoSyncDebounce=null;}
+  if(syncInFlight)await syncInFlight;
+  const tx=db.transaction('records','readwrite');
+  tx.objectStore('records').clear();
+  await new Promise((resolve,reject)=>{
+   tx.oncomplete=resolve;
+   tx.onerror=()=>reject(tx.error||new Error('No se pudieron eliminar los registros locales.'));
+   tx.onabort=()=>reject(tx.error||new Error('La limpieza local fue cancelada.'));
+  });
+  records=[];
+  localStorage.setItem('ca_demo_records','[]');
+  optionsCono();renderHistory();renderOperatorHistory();renderOccupancy();updateSyncStatus();
+  $('localCleanupReport').classList.remove('hidden');
+  $('localCleanupReport').textContent=`Limpieza local completada: ${total} registros eliminados. Se conservaron la cuenta, la huella del dispositivo y la configuración. Cerrando sesión para evitar una resincronización antes de limpiar Supabase.`;
+  if(supabase)await supabase.auth.signOut();
+  authUser=null;activeProfile=null;activeDevice=null;
+  $('appShell').classList.add('hidden');$('authGate').classList.remove('hidden');
+  $('authMessage').classList.remove('hidden');
+  $('authMessage').textContent='Almacenamiento local vacío. Mantén la sesión cerrada hasta que se eliminen y verifiquen los registros en Supabase.';
+  $('sync').textContent='● SESIÓN CERRADA — LIMPIEZA PENDIENTE EN SUPABASE';
+  alert(`Se eliminaron ${total} registros locales y se cerró la sesión. No vuelvas a iniciar sesión todavía. El siguiente paso es vaciar access_records en Supabase.`);
+ }catch(error){
+  $('localCleanupReport').classList.remove('hidden');
+  $('localCleanupReport').textContent='No se completó la limpieza local: '+(error?.message||error);
+  alert('No se pudo completar la limpieza. Mantén la sesión cerrada y no pulses sincronizar.');
+ }finally{button.disabled=false;button.textContent='ELIMINAR TODOS LOS REGISTROS DE ESTE TELÉFONO';}
+};
+
+$('syncNow').onclick=syncNow;
+$('logoutButton').onclick=signOut;
+$('refreshDevices').onclick=loadAdminDevices;
+$('refreshOperators').onclick=loadAdminDevices;
+$('claimPrimaryDevice').onchange=()=>{
+ if(!localStorage.getItem(DEVICE_KEY))return;
+ if($('claimPrimaryDevice').checked&&localStorage.getItem(DEVICE_KEY)!==PRIMARY_DEVICE_FINGERPRINT){
+  alert('Este navegador ya tiene una huella de dispositivo guardada. No se cambiará automáticamente.');
+ }
+};
+supabase=createSupabaseClient();
+supabase.auth.onAuthStateChange((event,session)=>{
+ if(event==='PASSWORD_RECOVERY')showPasswordRecovery();
+});
+// Procesa explícitamente los enlaces de recuperación. En algunas instalaciones PWA
+// el navegador abre la aplicación pero el evento PASSWORD_RECOVERY no llega a dispararse.
+async function processPasswordRecoveryLink(){
+ const hashParams=new URLSearchParams(location.hash.startsWith('#')?location.hash.slice(1):location.hash);
+ const queryParams=new URLSearchParams(location.search);
+ const type=hashParams.get('type')||queryParams.get('type');
+ const accessToken=hashParams.get('access_token')||queryParams.get('access_token');
+ const refreshToken=hashParams.get('refresh_token')||queryParams.get('refresh_token');
+ const code=queryParams.get('code');
+ const looksLikeRecovery=type==='recovery'||!!code;
+ if(type==='recovery'&&accessToken&&refreshToken){
+  showPasswordRecovery();
+  const {error}=await supabase.auth.setSession({access_token:accessToken,refresh_token:refreshToken});
+  if(error){showAuthMessage('El enlace llegó, pero no se pudo validar la sesión de recuperación: '+error.message+'. Solicita un enlace nuevo cuando Supabase permita enviarlo.',true);return true;}
+  try{history.replaceState(null,document.title,location.pathname+location.search.replace(/([?&])(access_token|refresh_token|type)=[^&]*/g,'').replace(/^\?&/,'?').replace(/[?&]$/,''));}catch(e){}
+  showPasswordRecovery();
+  return true;
+ }
+ if(code&&looksLikeRecovery){
+  showPasswordRecovery();
+  const {error}=await supabase.auth.exchangeCodeForSession(code);
+  if(error){showAuthMessage('No se pudo validar el enlace de recuperación: '+error.message+'. Solicita un enlace nuevo cuando Supabase permita enviarlo.',true);return true;}
+  try{history.replaceState(null,document.title,location.pathname);}catch(e){}
+  showPasswordRecovery();
+  return true;
+ }
+ if(type==='recovery'){
+  showPasswordRecovery();
+  showAuthMessage('Se detectó el enlace de recuperación, pero faltan los tokens de acceso. El enlace pudo abrirse incompleto. Solicita uno nuevo cuando se restablezca el límite de correo.',true);
+  return true;
+ }
+ return false;
+}
+$('saveNewPasswordButton').onclick=async()=>{
+ const password=$('newPassword').value,confirmation=$('confirmNewPassword').value;
+ if(!password||password.length<8){showAuthMessage('La contraseña debe tener al menos 8 caracteres.',true);return;}
+ if(password!==confirmation){showAuthMessage('Las contraseñas no coinciden.',true);return;}
+ const button=$('saveNewPasswordButton');button.disabled=true;button.textContent='GUARDANDO…';
+ try{
+  const {error}=await supabase.auth.updateUser({password});
+  if(error)throw error;
+  await supabase.auth.signOut();
+  passwordRecoveryMode=false;
+  $('passwordRecoveryPanel').classList.add('hidden');
+  $('loginFields').classList.remove('hidden');
+  $('authPassword').value='';$('newPassword').value='';$('confirmNewPassword').value='';
+  showAuthMessage('Contraseña actualizada correctamente. Ahora inicia sesión con tu nueva contraseña.',false);
+ }catch(error){showAuthMessage('No se pudo actualizar la contraseña: '+(error?.message||error),true);}
+ finally{button.disabled=false;button.textContent='GUARDAR NUEVA CONTRASEÑA';}
+};
+(async()=>{
+ if(authBootstrapInProgress)return;authBootstrapInProgress=true;
+ try{
+  if(await processPasswordRecoveryLink())return;
+  let session=null,sessionError=null;
+  try{
+   const result=await supabase.auth.getSession();
+   session=result?.data?.session||null;
+   sessionError=result?.error||null;
+  }catch(error){sessionError=error;}
+  // Si el SDK no puede refrescar por falta de red, recupera la sesión persistida
+  // solo para permitir el uso local previamente autorizado; no habilita escrituras en la nube.
+  if(!session&&(!navigator.onLine||sessionError))session=readPersistedSessionFallback();
+  if(passwordRecoveryMode){showPasswordRecovery();return;}
+  if(session?.user){
+   // Determina el rol antes de aplicar el plazo. En línea prevalece el perfil de Supabase;
+   // sin conexión se utiliza el perfil aprobado guardado en este dispositivo.
+   const cachedContext=readApprovedAuthContext(session.user);
+   activeProfile=cachedContext?.profile||null;
+   if(navigator.onLine){
+    try{activeProfile=await checkProfile(session.user);}
+    catch(profileError){if(!cachedContext)throw profileError;}
+   }
+   const hours=getSessionDurationHours();
+   const started=getSessionStartedAt();
+   if(Date.now()-started>=getSessionDurationMs()){
+    await signOut();
+    showAuthMessage(`La sesión cumplió ${hours} horas y se cerró automáticamente. Inicia sesión nuevamente para continuar.`,true);
+    return;
+   }
+  }
+  if(session?.user&&localStorage.getItem(DEVICE_KEY)){
+   try{await enterAuthenticatedApp(session.user);}
+   catch(error){
+    console.warn('No se pudo validar la sesión en línea:',error);
+    if(!(await restoreOfflineApp(session.user)))showAuthMessage('No se pudo recuperar la sesión: '+(error?.message||'error de conexión')+'. Tus registros locales no se han eliminado. Conecta el teléfono e inténtalo de nuevo.',true);
+   }
+  }else if(session?.user){
+   showAuthMessage('Tu sesión existe, pero este navegador aún no tiene una huella de dispositivo. Inicia sesión una vez para autorizar este teléfono.',false);
+  }else if(sessionError&&!navigator.onLine){
+   showAuthMessage('Sin conexión. La sesión no está disponible en este teléfono. Conéctalo a Internet para validar el acceso. Los registros locales se conservan.',true);
+  }
+ }catch(error){
+  console.error('No se pudo restaurar la sesión:',error);
+  showAuthMessage('No se pudo recuperar la sesión. Los registros locales se conservan. Verifica la conexión e inténtalo de nuevo.',true);
+ }finally{authBootstrapInProgress=false;}
+})();
+})();
+</script>
+<script>
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js')
+      .catch(error => console.error('No se pudo registrar el Service Worker:', error));
+  });
+}
+</script>
+</body></html>
