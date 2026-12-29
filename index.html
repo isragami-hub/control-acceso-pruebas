@@ -204,7 +204,7 @@ hr{border:0;border-top:1px solid #46515b;margin:15px 0}
 (async()=>{
 const $=id=>document.getElementById(id);
 if(!window.isSecureContext){$('sync').textContent='● ARCHIVO LOCAL — MICRÓFONO NO DISPONIBLE';$('httpsNote').classList.remove('hidden')}
-const DB_NAME='control-acceso-db';
+const DB_NAME='control-acceso-pruebas-db';
 const DB_VERSION=1;
 let db=null;
 let records=[];
@@ -247,7 +247,7 @@ function writeAllRecords(database,list){
 }
 
 async function initializeStorage(){
- const legacyRaw=localStorage.getItem('ca_demo_records');
+ const legacyRaw=localStorage.getItem('ca_test_demo_records');
  let legacyRecords=[];
  if(legacyRaw){
   try{
@@ -277,7 +277,7 @@ async function initializeStorage(){
 async function saveData(){
  try{
   await writeAllRecords(db,records);
-  try{localStorage.setItem('ca_demo_records',JSON.stringify(records));}catch(error){
+  try{localStorage.setItem('ca_test_demo_records',JSON.stringify(records));}catch(error){
    console.warn('No se pudo actualizar la copia local auxiliar:',error);
   }
   if(!authUser) $('sync').textContent='● INDEXEDDB ACTIVO';
@@ -795,7 +795,7 @@ $('confirmExit').onclick=async()=>{
   await persistExitLocally(record);
   // Actualizar la copia auxiliar sin convertir un fallo de localStorage en
   // un falso fallo de IndexedDB.
-  try{localStorage.setItem('ca_demo_records',JSON.stringify(records));}catch(storageError){console.warn('No se pudo actualizar la copia auxiliar local:',storageError);}
+  try{localStorage.setItem('ca_test_demo_records',JSON.stringify(records));}catch(storageError){console.warn('No se pudo actualizar la copia auxiliar local:',storageError);}
   $('exitConfirm').classList.add('hidden');
   $('exitResults').innerHTML='';
   $('searchValue').value='';
@@ -1031,7 +1031,7 @@ const SUPABASE_ANON_KEY='sb_publishable_ZvN5u1tZgBipA79NLHSfng_OAZ9oIkn';
 const PRIMARY_DEVICE_FINGERPRINT='9b6a7f31-8c42-4d15-a903-6e2b51f47c80';
 const DEVICE_KEY='ca_device_fingerprint_v1';
 const AUTH_CONTEXT_CACHE_KEY='ca_approved_auth_context_v1';
-const SUPABASE_AUTH_STORAGE_KEY='sb-petajuvyhqfmqvbrfugg-auth-token';
+const SUPABASE_AUTH_STORAGE_KEY='ca-test-supabase-auth-disabled';
 const SESSION_START_KEY='ca_session_started_at_v1';
 const OPERATOR_SESSION_DURATION_MS=12*60*60*1000;
 const ADMIN_SESSION_DURATION_MS=24*60*60*1000;
@@ -1091,6 +1091,7 @@ function getDeviceFingerprint(){
 }
 function createSupabaseClient(){
  const customFetch=(url,options={})=>{
+  if(location.pathname.startsWith('/control-acceso-pruebas/'))return Promise.reject(new Error('Conexión a Supabase deshabilitada en el entorno de pruebas.')); 
   const headers=new Headers(options.headers||{});
   const fingerprint=localStorage.getItem(DEVICE_KEY);
   if(fingerprint)headers.set('x-device-id',fingerprint);
@@ -1519,7 +1520,7 @@ if($('removeTestRecords'))$('removeTestRecords').onclick=async()=>{
    tx.onabort=()=>reject(tx.error||new Error('La limpieza local fue cancelada.'));
   });
   records=records.filter(r=>!TEST_RECORD_IDS.includes(String(r.id)));
-  localStorage.setItem('ca_demo_records',JSON.stringify(records));
+  localStorage.setItem('ca_test_demo_records',JSON.stringify(records));
   optionsCono();
   renderHistory();renderOperatorHistory();
   renderOccupancy();
@@ -1564,7 +1565,7 @@ $('clearAllLocalRecords').onclick=async()=>{
    tx.onabort=()=>reject(tx.error||new Error('La limpieza local fue cancelada.'));
   });
   records=[];
-  localStorage.setItem('ca_demo_records','[]');
+  localStorage.setItem('ca_test_demo_records','[]');
   optionsCono();renderHistory();renderOperatorHistory();renderOccupancy();updateSyncStatus();
   $('localCleanupReport').classList.remove('hidden');
   $('localCleanupReport').textContent=`Limpieza local completada: ${total} registros eliminados. Se conservaron la cuenta, la huella del dispositivo y la configuración. Cerrando sesión para evitar una resincronización antes de limpiar Supabase.`;
@@ -1649,6 +1650,21 @@ $('saveNewPasswordButton').onclick=async()=>{
 (async()=>{
  if(authBootstrapInProgress)return;authBootstrapInProgress=true;
  try{
+  // Entorno aislado: no autentica ni consulta/escribe en Supabase. Usa IndexedDB y localStorage exclusivos de pruebas.
+  if(location.pathname.startsWith('/control-acceso-pruebas/')){
+   authUser={id:'local-test-user',email:'pruebas@local.invalid'};
+   activeProfile={id:'local-test-user',role:'operator',is_primary_admin:false,active:true,full_name:'Operador de pruebas'};
+   activeDevice={id:'local-test-device',status:'approved'};
+   offlineSessionMode=true;
+   localStorage.setItem(SESSION_START_KEY,String(Date.now()));
+   startSessionExpiryMonitor();
+   $('authGate').classList.add('hidden');$('appShell').classList.remove('hidden');
+   applyRoleScreens();
+   $('sync').textContent='● MODO PRUEBAS · SOLO ALMACENAMIENTO LOCAL';
+   updateSyncStatus();renderHistory();renderOperatorHistory();renderOccupancy();
+   showAuthMessage('Entorno de pruebas aislado. Los registros se guardan únicamente en este teléfono y no se envían a Supabase.',false);
+   return;
+  }
   if(await processPasswordRecoveryLink())return;
   let session=null,sessionError=null;
   try{
